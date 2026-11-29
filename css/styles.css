@@ -511,6 +511,10 @@
     .funnel-booking-card{padding:26px 20px;}
   }
 
+  /* A/B-Test Variante B: Hinweis nach den Kontaktdaten */
+  .funnel-b-note{margin:-10px 0 22px;padding:11px 14px;border-radius:12px;background:rgba(79,191,139,.1);border:1px solid rgba(79,191,139,.32);color:var(--text);font-size:14px;line-height:1.5;}
+  .funnel-b-note[hidden]{display:none;}
+
   /* Kontaktschritt: Info-Pill unter der Unterzeile */
   .funnel-pill{display:inline-flex;align-items:center;gap:10px;margin:-6px 0 26px;padding:9px 16px 9px 13px;border-radius:999px;
     border:1px solid rgba(76,126,255,.38);background:rgba(76,126,255,.09);color:var(--text);font-size:14.5px;font-weight:600;line-height:1.3;}

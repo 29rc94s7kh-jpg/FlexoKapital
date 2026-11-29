@@ -75,8 +75,8 @@
       return Promise.resolve({ok:false});
     }
     payload.createdAt = firebase.firestore.FieldValue.serverTimestamp();
-    return leadsCollection.add(payload).then(function(){
-      return {ok:true};
+    return leadsCollection.add(payload).then(function(ref){
+      return {ok:true, id: ref && ref.id};
     }).catch(function(err){
       console.error('Lead konnte nicht gespeichert werden:', err);
       return {ok:false, error:err};
@@ -286,24 +286,41 @@
     if(std && typeof fbq === 'function') fbq('track', std);
   }
   var FUNNEL_EXPERIENCE_STEP = 0; // Erfahrungsfragen gibt es seit v3 nicht mehr
+
+  // ---- A/B-Test Kontaktdaten (ab 29.11.2026) ----
+  // A = Kontaktdaten am Schluss (wie bisher), B = Kontaktdaten ganz am Anfang, danach die Fragen.
+  // Zuteilung zufällig 50/50 pro Seitenaufruf, nur im Arbeitsspeicher (kein Cookie, kein localStorage).
+  // Zum Testen erzwingen: ?ab=A oder ?ab=B
+  var funnelVariant = (function(){
+    var forced = (visitParams.get('ab') || '').toUpperCase();
+    if(forced === 'A' || forced === 'B') return forced;
+    return Math.random() < 0.5 ? 'A' : 'B';
+  })();
+  var FUNNEL_ORDER = funnelVariant === 'B' ? [7, 1, 2, 3, 4, 5, 6, 8] : [1, 2, 3, 4, 5, 6, 7, 8];
+  // B: Ereignis beim Erreichen von Schritt n = vorherige Frage beantwortet (8 = Danke = letzte Frage beantwortet)
+  var FUNNEL_STEP_EVENTS_B = {3:'fb_alter', 4:'fb_zeithorizont', 5:'fb_art', 6:'fb_betrag', 8:'fb_erfahrung'};
+  var funnelContactSentB = false;   // B: Kontaktdaten schon abgeschickt (Zurück führt nicht mehr dorthin)
+  var funnelLeadIdB = null;         // B: ID des gespeicherten Leads, an den die Antworten danach angehängt werden
+  var funnelAnswersSavedB = false;
   function funnelSkipsExperienceStep(){
     var e = funnelState.answers.erfahrung;
     return !!e && e.value === 'einsteiger';
   }
   function funnelNextStep(n){
-    var next = n + 1;
-    if(next === FUNNEL_EXPERIENCE_STEP && funnelSkipsExperienceStep()) next++;
-    return next;
+    var i = FUNNEL_ORDER.indexOf(n);
+    return FUNNEL_ORDER[Math.min(i + 1, FUNNEL_ORDER.length - 1)];
   }
+  // null = kein Zurück (erster Schritt, Danke-Seite, oder B nach abgeschickten Kontaktdaten)
   function funnelPrevStep(n){
-    var prev = n - 1;
-    if(prev === FUNNEL_EXPERIENCE_STEP && funnelSkipsExperienceStep()) prev--;
+    var i = FUNNEL_ORDER.indexOf(n);
+    if(i <= 0 || n === funnelTotal) return null;
+    var prev = FUNNEL_ORDER[i - 1];
+    if(prev === FUNNEL_CONTACT_STEP && funnelContactSentB) return null;
     return prev;
   }
-  function funnelDisplayTotal(){ return funnelSkipsExperienceStep() ? funnelTotal - 1 : funnelTotal; }
   // ohne Danke-Bildschirm
-  function funnelDisplayQuestions(){ return funnelDisplayTotal() - 1; }
-  function funnelDisplayStep(n){ return (funnelSkipsExperienceStep() && n > FUNNEL_EXPERIENCE_STEP) ? n - 1 : n; }
+  function funnelDisplayQuestions(){ return FUNNEL_ORDER.length - 1; }
+  function funnelDisplayStep(n){ return FUNNEL_ORDER.indexOf(n) + 1; }
   function updateMultiAnswer(group){
     var sel = Array.prototype.slice.call(group.querySelectorAll('.funnel-opt.selected'));
     if(sel.length){
@@ -432,7 +449,9 @@
     var step = funnelState.step;
     var pct = step >= funnelTotal ? 100 : Math.round(funnelDisplayStep(step) / (funnelDisplayQuestions() + 1) * 100);
     fill.style.width = pct + '%';
-    label.textContent = step === FUNNEL_CONTACT_STEP ? 'Letzter Schritt' : (step === FUNNEL_ALMOST_STEP ? 'Fast geschafft' : '');
+    label.textContent = funnelVariant === 'B'
+      ? (step === FUNNEL_ALMOST_STEP ? 'Letzte Frage' : '')
+      : (step === FUNNEL_CONTACT_STEP ? 'Letzter Schritt' : (step === FUNNEL_ALMOST_STEP ? 'Fast geschafft' : ''));
   }
 
   function funnelGoTo(n){
@@ -442,12 +461,24 @@
     funnelState.step = n;
     // Im Kontaktschritt die Cookie-Leiste nicht über den Absenden-Button legen
     document.body.classList.toggle('funnel-contact', n === FUNNEL_CONTACT_STEP);
-    if(n === FUNNEL_CONTACT_STEP) trackFunnelOnce('FragebogenKontaktschritt');
-    if(FUNNEL_STEP_EVENTS[n]) logVisitEvent(FUNNEL_STEP_EVENTS[n]);
+    // A: Meta-Ereignis "Kontaktschritt" beim Erreichen der Kontaktdaten.
+    // B: erst beim Absenden der Kontaktdaten (sonst würde es für jeden Besucher sofort feuern).
+    if(n === FUNNEL_CONTACT_STEP && funnelVariant === 'A') trackFunnelOnce('FragebogenKontaktschritt');
+    var stepEvents = funnelVariant === 'B' ? FUNNEL_STEP_EVENTS_B : FUNNEL_STEP_EVENTS;
+    if(stepEvents[n]) logVisitEvent(stepEvents[n]);
     var intro = document.getElementById('funnelIntro');
-    if(intro) intro.hidden = (n !== 1);
+    if(intro) intro.hidden = (n !== FUNNEL_ORDER[0]);
     var back = document.getElementById('funnelBack');
-    if(back) back.hidden = (n === 1);
+    if(back) back.hidden = (funnelPrevStep(n) === null);
+    var bNote = document.getElementById('funnelBNote');
+    if(bNote) bNote.hidden = !(funnelVariant === 'B' && funnelContactSentB && n !== FUNNEL_CONTACT_STEP && n !== funnelTotal);
+    if(funnelVariant === 'B' && n === funnelTotal) saveFunnelAnswersB();
+    // Nach einem langen Schritt (z. B. Kontaktdaten) wieder nach oben, damit die nächste Frage sichtbar ist
+    var stageEl = document.getElementById('funnelStage');
+    if(stageEl){
+      var topY = stageEl.getBoundingClientRect().top;
+      if(topY < 70) window.scrollTo({top: 0, behavior: prefersReduced ? 'auto' : 'smooth'});
+    }
     if(n === FUNNEL_BETRAG_STEP && !target.innerHTML.trim()) renderStep3();
     updateFunnelProgress();
   }
@@ -460,7 +491,27 @@
     document.querySelectorAll('.funnel-multi-next').forEach(function(b){ b.disabled = true; });
     var form = document.getElementById('funnelContactForm');
     if(form) form.reset();
-    funnelGoTo(1);
+    funnelGoTo(funnelContactSentB ? 1 : FUNNEL_ORDER[0]);
+  }
+
+  // B: Antworten nach den Kontaktdaten als eigenes Dokument speichern, das Dashboard hängt sie an den Lead
+  function saveFunnelAnswersB(){
+    if(funnelAnswersSavedB || !funnelContactSentB) return;
+    funnelAnswersSavedB = true;
+    var tries = 0;
+    (function attempt(){
+      // Lead-ID kommt asynchron vom Speichern der Kontaktdaten; kurz warten, falls noch unterwegs
+      if(!funnelLeadIdB){ if(++tries <= 20) setTimeout(attempt, 500); return; }
+      var answers = {};
+      Object.keys(funnelState.answers).forEach(function(k){ if(k.indexOf('_') !== 0) answers[k] = funnelState.answers[k]; });
+      saveLead({ source: 'funnel_antworten', parentLead: funnelLeadIdB, abVariant: 'B', answers: answers, message: buildFunnelNotes() });
+    })();
+  }
+
+  // B: Intro ohne "Ein paar kurze Fragen, ca. 1 Minute" (es kommen zuerst die Kontaktdaten)
+  if(funnelVariant === 'B'){
+    var introSub = document.querySelector('#funnelIntro .funnel-intro-sub');
+    if(introSub) introSub.hidden = true;
   }
 
   function buildFunnelNotes(){
@@ -478,7 +529,7 @@
   if(funnelStage && 'IntersectionObserver' in window){
     var funnelSeenObserver = new IntersectionObserver(function(entries){
       entries.forEach(function(en){
-        if(en.isIntersecting){ logVisitEvent('fragebogen_gesehen'); funnelSeenObserver.disconnect(); }
+        if(en.isIntersecting){ logVisitEvent('fragebogen_gesehen'); logVisitEvent('ab_' + funnelVariant); funnelSeenObserver.disconnect(); }
       });
     }, {threshold: 0.4});
     funnelSeenObserver.observe(funnelStage);
@@ -550,7 +601,8 @@
   var funnelBackBtn = document.getElementById('funnelBack');
   if(funnelBackBtn){
     funnelBackBtn.addEventListener('click', function(){
-      if(funnelState.step > 1) funnelGoTo(funnelPrevStep(funnelState.step));
+      var prev = funnelPrevStep(funnelState.step);
+      if(prev) funnelGoTo(prev);
     });
   }
   var funnelContactForm = document.getElementById('funnelContactForm');
@@ -564,7 +616,8 @@
       funnelState.answers._email = document.getElementById('funnelEmail').value.trim();
       funnelState.answers._phone = document.getElementById('funnelPhone').value.trim();
       var funnelVisitorNote = document.getElementById('funnelNote').value.trim();
-      saveLead({
+      var isB = funnelVariant === 'B';
+      var leadPayload = {
         source: 'erstgespraech_funnel',
         name: funnelState.answers._name,
         vorname: funnelFirst,
@@ -573,9 +626,13 @@
         phone: funnelState.answers._phone,
         message: buildFunnelNotes(),
         visitorNote: funnelVisitorNote,
-        answers: funnelState.answers
-      }).then(function(res){
+        answers: JSON.parse(JSON.stringify(funnelState.answers)),
+        abVariant: funnelVariant
+      };
+      if(isB){ leadPayload.answersPending = true; funnelContactSentB = true; }
+      saveLead(leadPayload).then(function(res){
         if(res.ok){
+          if(isB){ funnelLeadIdB = res.id || null; trackFunnelOnce('FragebogenKontaktschritt'); }
           logVisitEvent('abgeschickt');
           notifyNewLead('funnel');
           if(typeof fbq === 'function') fbq('track', 'Lead', {content_category: 'erstgespraech_funnel'});
@@ -587,7 +644,8 @@
           });
         }
       });
-      funnelGoTo(funnelTotal);
+      // A: Danke-Seite. B: weiter zu den Fragen (der Lead ist schon gespeichert).
+      funnelGoTo(isB ? funnelNextStep(FUNNEL_CONTACT_STEP) : funnelTotal);
     });
   }
   var contactMsgForm = document.getElementById('contactMsgForm');

@@ -611,6 +611,7 @@
     if(isFunnel){
       var at = leadAttribution[docId];
       meta.push(at ? (at.ad ? 'Anzeige: ' + at.ad : (at.src ? 'Quelle: ' + at.src : 'ohne Anzeige')) : 'Anzeige unbekannt');
+      if(lead.abVariant) meta.push('Test-Variante ' + lead.abVariant + (lead.abVariant === 'B' ? ' (Kontakt zuerst)' : ''));
     }
     meta.push('eingegangen ' + formatDate(lead.createdAt));
     var wa = waNumber(lead.phone);
@@ -650,6 +651,9 @@
         var t = answerText(lead.answers[key]);
         return t ? '<div class="ld-kv"><dt>' + escapeHtml(ANSWER_LABELS[key] || key) + '</dt><dd>' + escapeHtml(t) + '</dd></div>' : '';
       }).join('');
+    }
+    if(!answers && lead.answersPending){
+      answers = '<div class="ld-kv"><dt>Fragen</dt><dd>Nach den Kontaktdaten (noch) nicht beantwortet</dd></div>';
     }
     var savedRecently = noteSavedAt[docId] && Date.now() - noteSavedAt[docId] < 2500;
     var side = '<aside class="ld-side">' +
@@ -1431,11 +1435,33 @@
     renderTable(allLeadDocs);
   });
 
+  // A/B-Test (ab 29.11.2026), Variante B: Kontaktdaten kommen zuerst und werden sofort als Lead gespeichert.
+  // Die Antworten danach kommen als eigenes Dokument (source "funnel_antworten", parentLead = Lead-ID),
+  // weil die Website bestehende Leads nicht ändern darf. Hier werden sie unsichtbar an den Lead gehängt.
+  function mergeAnswerDocs(docs){
+    var byParent = {};
+    var leads = docs.filter(function(doc){
+      var x = doc.data();
+      if(x.source === 'funnel_antworten'){ if(x.parentLead) byParent[x.parentLead] = x; return false; }
+      return true;
+    });
+    return leads.map(function(doc){
+      var extra = byParent[doc.id];
+      if(!extra || !extra.answers) return doc;
+      return { id: doc.id, ref: doc.ref, exists: doc.exists, data: function(){
+        var x = doc.data();
+        x.answers = Object.assign({}, x.answers || {}, extra.answers);
+        x.answersPending = false;
+        return x;
+      } };
+    });
+  }
+
   function startLeadsListener(){
     if(unsubscribeLeads) return;
     statusLine.textContent = 'Lädt…';
     unsubscribeLeads = db.collection('leads').orderBy('createdAt', 'desc').onSnapshot(function(snap){
-      allLeadDocs = snap.docs;
+      allLeadDocs = mergeAnswerDocs(snap.docs);
       computeStats(allLeadDocs);
       renderTable(allLeadDocs);
       matchAttribution();
@@ -1527,14 +1553,70 @@
     return !funnelV2Start || t < funnelV2Start;
   }
 
+  // A/B-Test Kontaktdaten: Besuche nach Variante (Ereignis ab_A / ab_B) und Abschluss vergleichen
+  function renderFunnelAB(filter){
+    var byVisit = {};
+    var abStart = null;
+    funnelDocs.forEach(function(d){
+      if(!funnelMatches(d, filter)) return;
+      (byVisit[d.v] = byVisit[d.v] || {})[d.e] = 1;
+      if(d.e === 'ab_A' || d.e === 'ab_B'){ var t = tsToDate(d.t); if(t && (!abStart || t < abStart)) abStart = t; }
+    });
+    var rows = {
+      A: [ {key:'fragebogen_gesehen', label:'A · Fragebogen gesehen', sub:'Kontaktdaten am Schluss'},
+           {key:'gestartet', label:'A · Einstieg beantwortet'},
+           {key:'f3_erfahrung', label:'A · Kontaktschritt erreicht'},
+           {key:'abgeschickt', label:'A · Abgeschickt (Lead)', final:true} ],
+      B: [ {key:'fragebogen_gesehen', label:'B · Fragebogen gesehen', sub:'Kontaktdaten zuerst'},
+           {key:'abgeschickt', label:'B · Abgeschickt (Lead)', final:true},
+           {key:'gestartet', label:'B · danach Einstieg beantwortet', optional:true},
+           {key:'fb_erfahrung', label:'B · danach alle Fragen beantwortet', optional:true} ]
+    };
+    var counts = {A:{}, B:{}};
+    Object.keys(byVisit).forEach(function(v){
+      var ev = byVisit[v];
+      var variant = ev.ab_B ? 'B' : (ev.ab_A ? 'A' : null);
+      if(!variant) return;
+      rows[variant].forEach(function(r){ if(ev[r.key]) counts[variant][r.key] = (counts[variant][r.key] || 0) + 1; });
+    });
+    var max = 1;
+    ['A','B'].forEach(function(k){ rows[k].forEach(function(r){ max = Math.max(max, counts[k][r.key] || 0); }); });
+    var html = '';
+    ['A','B'].forEach(function(k){
+      var seen = counts[k].fragebogen_gesehen || 0;
+      rows[k].forEach(function(r){
+        var c = counts[k][r.key] || 0;
+        var pct = seen ? Math.round(c / seen * 1000) / 10 : 0;
+        html += '<div class="funnel-row' + (r.optional ? ' is-optional' : '') + (r.final ? ' is-final' : '') + '">'
+          + '<div class="lbl">' + escapeHtml(r.label) + (r.sub ? '<small>' + escapeHtml(r.sub) + '</small>' : '') + '</div>'
+          + '<div class="bar"><span style="width:' + Math.round(c / max * 100) + '%"></span></div>'
+          + '<div class="cnt">' + c + '</div>'
+          + '<div class="drop">' + (r.key === 'fragebogen_gesehen' ? '' : pct + ' %') + '</div>'
+          + '</div>';
+      });
+    });
+    funnelRows.innerHTML = html;
+    var sA = counts.A.fragebogen_gesehen || 0, sB = counts.B.fragebogen_gesehen || 0;
+    var qA = sA ? Math.round((counts.A.abgeschickt || 0) / sA * 1000) / 10 : 0;
+    var qB = sB ? Math.round((counts.B.abgeschickt || 0) / sB * 1000) / 10 : 0;
+    funnelFoot.textContent = abStart
+      ? ('Abschlussquote ab „Fragebogen gesehen“: A ' + qA + ' % · B ' + qB + ' %. Prozent rechts = Anteil der Besucher, die den Fragebogen gesehen haben. Aussagekräftig erst ab ca. 100 Besuchern pro Variante. Test läuft seit ' + formatDay(abStart) + '.')
+      : 'Noch keine Daten zum A/B-Test im gewählten Zeitraum.';
+  }
+
   function renderFunnel(){
     var filter = funnelSource.value || 'alle';
+    if(funnelVersion.value === 'ab'){ renderFunnelAB(filter); return; }
+    // Besuche aus Variante B (Kontaktdaten zuerst) gehören nicht in den normalen Trichter
+    var bVisits = {};
+    funnelDocs.forEach(function(d){ if(d.e === 'ab_B') bVisits[d.v] = 1; });
     FUNNEL_STEPS = funnelVersion.value === 'v1' ? FUNNEL_STEPS_V1 : (funnelVersion.value === 'v3' ? FUNNEL_STEPS_V3 : FUNNEL_STEPS_V2);
     var visitsByStep = {};
     var inVersion = 0;
     FUNNEL_STEPS.forEach(function(st){ visitsByStep[st.key] = {}; });
     funnelDocs.forEach(function(d){
       if(!funnelMatches(d, filter) || !funnelInVersion(d)) return;
+      if(funnelVersion.value === 'v3' && bVisits[d.v]) return;
       inVersion++;
       if(visitsByStep[d.e]) visitsByStep[d.e][d.v] = 1;
     });
