@@ -511,6 +511,39 @@
     .funnel-booking-card{padding:26px 20px;}
   }
 
+  /* Kontaktschritt: Info-Pill unter der Unterzeile */
+  .funnel-pill{display:inline-flex;align-items:center;gap:10px;margin:-6px 0 26px;padding:9px 16px 9px 13px;border-radius:999px;
+    border:1px solid rgba(76,126,255,.38);background:rgba(76,126,255,.09);color:var(--text);font-size:14.5px;font-weight:600;line-height:1.3;}
+  .funnel-pill svg{width:19px;height:19px;flex:none;color:var(--accent);}
+  @media(max-width:520px){ .funnel-pill{font-size:13.5px;padding:8px 14px 8px 11px;margin-bottom:22px;} }
+
+  /* Fragebogen-Hintergrund: zwei leuchtende Lichtbänder (Blau/Grün), wandern langsam. Nur bei offenem Fragebogen. */
+  .funnel-waves{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .6s ease;}
+  body.funnel-active .funnel-waves{opacity:1;}
+  .funnel-waves .fw{position:absolute;display:block;height:auto;}
+  .funnel-waves .fw-tr{top:-4vh;right:-10vw;width:min(62vw,940px);}
+  .funnel-waves .fw-bl{bottom:-12vh;left:-12vw;width:min(52vw,780px);opacity:.85;
+    -webkit-mask-image:linear-gradient(90deg,#000 50%,transparent 92%);mask-image:linear-gradient(90deg,#000 50%,transparent 92%);}
+  .fw-fiber{stroke-width:1;opacity:.35;}
+  .fw-edge{stroke-width:2;opacity:.55;}
+  .fw-spark{stroke-width:2.4;opacity:0;stroke-linecap:round;stroke-dasharray:90 910;}
+  .fw-drift{transform-box:fill-box;transform-origin:50% 50%;}
+  @media (prefers-reduced-motion:no-preference){
+    body.funnel-active .fw-tr .fw-drift{animation:fwDriftA 24s ease-in-out infinite alternate;}
+    body.funnel-active .fw-bl .fw-drift{animation:fwDriftB 28s ease-in-out infinite alternate;}
+    body.funnel-active .fw-fiber{animation:fwFiber var(--d,8s) ease-in-out infinite alternate;}
+    body.funnel-active .fw-spark{opacity:.9;animation:fwSpark 9s linear infinite;}
+    body.funnel-active .fw-bl .fw-spark{animation-duration:11s;animation-delay:-4s;}
+  }
+  @keyframes fwDriftA{from{transform:translate(0,0) rotate(0deg);}to{transform:translate(-3%,2.5%) rotate(-3deg);}}
+  @keyframes fwDriftB{from{transform:translate(0,0) rotate(0deg);}to{transform:translate(3%,-2%) rotate(2.5deg);}}
+  @keyframes fwFiber{from{opacity:.18;}to{opacity:.5;}}
+  @keyframes fwSpark{from{stroke-dashoffset:1000;}to{stroke-dashoffset:0;}}
+  @media(max-width:760px){
+    .funnel-waves .fw-tr{width:130vw;right:-20vw;top:2vh;opacity:.75;}
+    .funnel-waves .fw-bl{width:120vw;left:-40vw;bottom:0;opacity:.7;}
+  }
+
   footer{border-top:1px solid var(--border);padding:40px 0 50px;margin-top:20px;}
   .footer-row{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;}
   .footer-row .wordmark{font-size:16px;}
