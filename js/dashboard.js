@@ -612,6 +612,7 @@
       var at = leadAttribution[docId];
       meta.push(at ? (at.ad ? 'Anzeige: ' + at.ad : (at.src ? 'Quelle: ' + at.src : 'ohne Anzeige')) : 'Anzeige unbekannt');
       if(lead.abVariant) meta.push('Test-Variante ' + lead.abVariant + (lead.abVariant === 'B' ? ' (Kontakt zuerst)' : ''));
+      if(lead.resultShown) meta.push('Ergebnis gezeigt: ' + (lead.resultShown === 'passt' ? '„passt“' : 'neutral (unter 15 Jahre)'));
     }
     meta.push('eingegangen ' + formatDate(lead.createdAt));
     var wa = waNumber(lead.phone);
@@ -1499,6 +1500,11 @@
     {key:'f3_erfahrung', label:'Erfahrung beantwortet', sub:'Kontaktschritt erreicht'},
     {key:'abgeschickt', label:'Abgeschickt', final:true}
   ];
+  // Fragebogen mit Ergebnis im Kontaktschritt (ab 1.12.2026): gleiche Fragen/Ereignisse wie v3,
+  // Besuche erkennbar am Marker "f4_version" (wird zusammen mit "fragebogen_gesehen" geloggt)
+  var FUNNEL_STEPS_V4 = FUNNEL_STEPS_V3.map(function(st){
+    return st.key === 'f3_erfahrung' ? {key:st.key, label:st.label, sub:'Kontaktschritt mit Ergebnis erreicht'} : st;
+  });
   // Fragebogen bis 15.11.2026 (Ereignisse nach Schrittnummer)
   var FUNNEL_STEPS_V1 = [
     {key:'seite', label:'Seite geöffnet'},
@@ -1548,6 +1554,7 @@
     var v = funnelVersion.value;
     var t = tsToDate(d.t);
     if(!t) return false;
+    if(v === 'v4') return true; // Zuordnung über den Marker "f4_version", siehe renderFunnel()
     if(v === 'v3') return !!funnelV3Start && t >= funnelV3Start;
     if(v === 'v2') return !!funnelV2Start && t >= funnelV2Start && (!funnelV3Start || t < funnelV3Start);
     return !funnelV2Start || t < funnelV2Start;
@@ -1600,23 +1607,29 @@
     var qA = sA ? Math.round((counts.A.abgeschickt || 0) / sA * 1000) / 10 : 0;
     var qB = sB ? Math.round((counts.B.abgeschickt || 0) / sB * 1000) / 10 : 0;
     funnelFoot.textContent = abStart
-      ? ('Abschlussquote ab „Fragebogen gesehen“: A ' + qA + ' % · B ' + qB + ' %. Prozent rechts = Anteil der Besucher, die den Fragebogen gesehen haben. Aussagekräftig erst ab ca. 100 Besuchern pro Variante. Test läuft seit ' + formatDay(abStart) + '.')
+      ? ('Abschlussquote ab „Fragebogen gesehen“: A ' + qA + ' % · B ' + qB + ' %. Prozent rechts = Anteil der Besucher, die den Fragebogen gesehen haben. Test lief ab ' + formatDay(abStart) + ' und wurde am 1.12.2026 beendet (seitdem immer A mit Ergebnis, siehe „Fragebogen mit Ergebnis“).')
       : 'Noch keine Daten zum A/B-Test im gewählten Zeitraum.';
   }
 
   function renderFunnel(){
     var filter = funnelSource.value || 'alle';
     if(funnelVersion.value === 'ab'){ renderFunnelAB(filter); return; }
-    // Besuche aus Variante B (Kontaktdaten zuerst) gehören nicht in den normalen Trichter
-    var bVisits = {};
-    funnelDocs.forEach(function(d){ if(d.e === 'ab_B') bVisits[d.v] = 1; });
-    FUNNEL_STEPS = funnelVersion.value === 'v1' ? FUNNEL_STEPS_V1 : (funnelVersion.value === 'v3' ? FUNNEL_STEPS_V3 : FUNNEL_STEPS_V2);
+    // Besuche aus Variante B (Kontaktdaten zuerst) gehören nicht in den normalen Trichter.
+    // Besuche mit Ergebnis-Kontaktschritt (Marker f4_version) zählen nur in v4, nicht in v3.
+    var bVisits = {}, f4Visits = {}, f4Start = null;
+    funnelDocs.forEach(function(d){
+      if(d.e === 'ab_B') bVisits[d.v] = 1;
+      if(d.e === 'f4_version'){ f4Visits[d.v] = 1; var ft = tsToDate(d.t); if(ft && (!f4Start || ft < f4Start)) f4Start = ft; }
+    });
+    var isV4 = funnelVersion.value === 'v4';
+    FUNNEL_STEPS = funnelVersion.value === 'v1' ? FUNNEL_STEPS_V1 : (isV4 ? FUNNEL_STEPS_V4 : (funnelVersion.value === 'v3' ? FUNNEL_STEPS_V3 : FUNNEL_STEPS_V2));
     var visitsByStep = {};
     var inVersion = 0;
     FUNNEL_STEPS.forEach(function(st){ visitsByStep[st.key] = {}; });
     funnelDocs.forEach(function(d){
       if(!funnelMatches(d, filter) || !funnelInVersion(d)) return;
-      if(funnelVersion.value === 'v3' && bVisits[d.v]) return;
+      if(funnelVersion.value === 'v3' && (bVisits[d.v] || f4Visits[d.v])) return;
+      if(isV4 && !f4Visits[d.v]) return;
       inVersion++;
       if(visitsByStep[d.e]) visitsByStep[d.e][d.v] = 1;
     });
@@ -1643,11 +1656,11 @@
     });
     funnelRows.innerHTML = html;
     var seen = counts[1], done = counts[counts.length - 1];
-    var sw = funnelVersion.value === 'v3' ? funnelV3Start : funnelV2Start;
+    var sw = isV4 ? f4Start : (funnelVersion.value === 'v3' ? funnelV3Start : funnelV2Start);
     var since = sw ? ' (Umstellung: ' + formatDay(sw) + ')' : '';
     funnelFoot.textContent = inVersion
       ? ('Abschlussquote ab „Fragebogen gesehen“: ' + (seen ? Math.round(done / seen * 1000) / 10 : 0) + ' %. Rote Werte = besonders viele Abbrüche an dieser Stelle.' + since)
-      : ((funnelVersion.value === 'v3' && !funnelV3Start) || (funnelVersion.value === 'v2' && !funnelV2Start) ? 'Noch keine Daten seit der Umstellung des Fragebogens.' : 'Noch keine Daten im gewählten Zeitraum.' + since);
+      : ((isV4 && !f4Start) || (funnelVersion.value === 'v3' && !funnelV3Start) || (funnelVersion.value === 'v2' && !funnelV2Start) ? 'Noch keine Daten seit der Umstellung des Fragebogens.' : 'Noch keine Daten im gewählten Zeitraum.' + since);
   }
 
   function loadFunnel(){

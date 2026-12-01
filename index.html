@@ -533,7 +533,6 @@
         <div class="funnel-progress-label" id="funnelLabel" aria-live="polite"></div>
       </div>
 
-      <p class="funnel-b-note" id="funnelBNote" hidden>Danke, deine Daten sind angekommen. Noch ein paar kurze Fragen, damit wir uns gut auf das Gespräch vorbereiten können.</p>
       <div class="funnel-stage" id="funnelStage">
         <div class="funnel-step" data-step="1"></div>
         <div class="funnel-step" data-step="2"></div>
@@ -543,24 +542,30 @@
         <div class="funnel-step" data-step="6"></div>
 
         <div class="funnel-step" data-step="7">
-          <div class="funnel-q">
-            <h2>Lass uns gemeinsam Klarheit schaffen.</h2>
-            <p>In 15 Minuten schauen wir, was zu deiner Situation passt. Kostenlos, unverbindlich und in deinem Tempo.</p>
+          <!-- Ergebnis aus den Antworten (ab 1.12.2026): Texte setzt renderFunnelResult() in js/main.js -->
+          <div class="funnel-q funnel-result">
+            <div class="funnel-result-eyebrow" id="funnelResultEyebrow">Dein Ergebnis</div>
+            <h2 id="funnelResultTitle">Die KESt-Ausnahme passt zu deinen Angaben.</h2>
+            <ul class="funnel-result-list" id="funnelResultList"></ul>
+            <p class="funnel-result-next">Wie das für dich konkret aussieht, zeigt dir Raphael in 15 Minuten.</p>
           </div>
           <div class="funnel-pill">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M16 2.5v4M8 2.5v4M3 10h18"/></svg>
             <span>15 Minuten · kostenlos · unverbindlich</span>
           </div>
+          <!-- Kontaktfelder (ab 1.12.2026): nur Vorname + Telefon Pflicht, Rest optional, Nachricht aufklappbar -->
+          <h3 class="funnel-form-title">Fast geschafft – nur noch zwei Angaben.</h3>
           <form class="funnel-form" id="funnelContactForm" novalidate>
             <div class="field-pair">
               <div class="field"><label for="funnelFirstName">Vorname</label><input type="text" id="funnelFirstName" name="vorname" autocomplete="given-name" required></div>
-              <div class="field"><label for="funnelLastName">Nachname</label><input type="text" id="funnelLastName" name="nachname" autocomplete="family-name" required></div>
+              <div class="field"><label for="funnelLastName">Nachname (optional)</label><input type="text" id="funnelLastName" name="nachname" autocomplete="family-name"></div>
             </div>
-            <div class="field"><label for="funnelEmail">E-Mail</label><input type="email" id="funnelEmail" name="email" autocomplete="email" required></div>
-            <div class="field"><label for="funnelPhone">Telefon</label><input type="tel" id="funnelPhone" name="phone" autocomplete="tel" required></div>
-            <div class="field"><label for="funnelNote">Nachricht (optional)</label><textarea id="funnelNote" name="note" rows="2" placeholder="Willst du uns noch etwas mitteilen?"></textarea></div>
-            <p class="form-legal">Mit dem Absenden bist du einverstanden, dass wir dich zur Vereinbarung des Erstgesprächs telefonisch oder per E-Mail kontaktieren. Infos zur Verarbeitung deiner Daten findest du in der <a href="#datenschutz" target="_blank" rel="noopener">Datenschutzerklärung</a>.</p>
-            <button type="submit" class="cta-btn" style="margin-top:6px;">Absenden</button>
+            <div class="field"><label for="funnelPhone">Telefon</label><input type="tel" id="funnelPhone" name="phone" autocomplete="tel" inputmode="tel" placeholder="z. B. 0660 1234567" required aria-describedby="funnelPhoneHint"><p class="field-hint" id="funnelPhoneHint">Nur für den Rückruf. Keine Werbeanrufe, keine Weitergabe.</p></div>
+            <div class="field"><label for="funnelEmail">E-Mail (optional)</label><input type="email" id="funnelEmail" name="email" autocomplete="email"></div>
+            <button type="button" class="funnel-note-toggle" id="funnelNoteToggle" aria-expanded="false" aria-controls="funnelNoteField">+ Nachricht hinzufügen</button>
+            <div class="field" id="funnelNoteField" hidden><label for="funnelNote">Nachricht (optional)</label><textarea id="funnelNote" name="note" rows="2" placeholder="Willst du uns noch etwas mitteilen?"></textarea></div>
+            <p class="form-legal">Mit dem Absenden bist du einverstanden, dass wir dich zur Vereinbarung des Erstgesprächs anrufen oder dir schreiben. <a href="#datenschutz" target="_blank" rel="noopener">Datenschutzerklärung</a></p>
+            <button type="submit" class="cta-btn" style="margin-top:6px;">Kostenloses Erstgespräch sichern</button>
           </form>
         </div>
 
@@ -713,15 +718,13 @@
 <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 <script src="js/main.js"></script>
 
-<div id="cookie-banner" class="cookie-bar" role="dialog" aria-modal="true" aria-labelledby="cookie-title" aria-describedby="cookie-text" hidden>
+<div id="cookie-banner" class="cookie-bar" role="region" aria-label="Cookie-Zustimmung" hidden>
   <div class="cookie-bar-inner">
-    <h2 id="cookie-title">Dürfen wir messen, welche Werbung ankommt?</h2>
-    <p id="cookie-text">Wir nutzen den Meta-Pixel, um zu sehen, welche unserer Anzeigen funktionieren. Das geht nur mit deiner Zustimmung. <span data-nav="datenschutz" class="cookie-link" id="cookie-banner-datenschutz-link">Datenschutz</span></p>
+    <p id="cookie-text">Wir nutzen den Meta-Pixel nur mit deiner Zustimmung. <span data-nav="datenschutz" class="cookie-link" id="cookie-banner-datenschutz-link">Datenschutz</span></p>
     <div class="cookie-bar-actions">
-      <button class="cookie-btn-reject" id="cookie-reject" type="button">Nur notwendige</button>
+      <button class="cookie-btn-reject" id="cookie-reject" type="button">Ablehnen</button>
       <button class="cookie-btn-accept" id="cookie-accept" type="button">Akzeptieren</button>
     </div>
-    <p class="cookie-bar-note">Du kannst deine Wahl jederzeit unten in den Cookie-Einstellungen ändern.</p>
   </div>
 </div>
 <script src="js/cookie-consent.js"></script>

@@ -8,8 +8,15 @@
   function setConsent(v){
     try { localStorage.setItem(KEY, v); } catch(e){}
   }
-  function showBanner(){ if (banner) banner.hidden = false; document.body.classList.add('cookie-bar-open'); var d = banner && banner.querySelector('.cookie-bar-inner'); if (d) { d.setAttribute('tabindex','-1'); try { d.focus({preventScroll:true}); } catch(e){} } }
-  function hideBanner(){ if (banner) banner.hidden = true; document.body.classList.remove('cookie-bar-open'); }
+  // Leiste unten (seit 1.12.2026): blockiert die Seite nicht. Der Body bekommt unten Platz in Leistenhöhe,
+  // damit nichts darunter verschwindet.
+  function syncBarHeight(){
+    if (!banner || banner.hidden) return;
+    document.body.style.setProperty('--cookie-bar-h', (banner.offsetHeight + 8) + 'px');
+  }
+  function showBanner(){ if (banner) banner.hidden = false; document.body.classList.add('cookie-bar-open'); syncBarHeight(); }
+  function hideBanner(){ if (banner) banner.hidden = true; document.body.classList.remove('cookie-bar-open'); document.body.style.removeProperty('--cookie-bar-h'); }
+  window.addEventListener('resize', syncBarHeight);
 
   var priorConsent = getConsent();
   if (priorConsent === 'accepted') {
