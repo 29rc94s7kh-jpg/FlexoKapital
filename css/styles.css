@@ -488,6 +488,9 @@
   .funnel-note-toggle[hidden],#funnelNoteField[hidden]{display:none;}
   /* Kontaktschritt kompakt (ab 1.12.2026): Telefon-Hinweis unter beiden Feldern, Computer zweispaltig, Handy enger */
   .funnel-form > .field-hint{margin:-6px 0 14px;}
+  /* Pflichtfelder (Vorname, Telefon) sichtbar machen: dunkles Label + blaues Sternchen; optionale bleiben grau */
+  .funnel-contact-step .field label.is-required{color:var(--text);font-weight:600;}
+  .funnel-contact-step .field label.is-required::after{content:' *';color:var(--accent);font-weight:700;}
   @media (min-width:900px){
     body.funnel-contact .funnel-wrap{max-width:1040px;}
     .funnel-contact-step.active{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:48px;align-items:start;}
