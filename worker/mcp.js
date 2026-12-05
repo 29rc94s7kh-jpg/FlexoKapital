@@ -2,7 +2,7 @@
 // POST /api/mcp  — JSON-RPC 2.0 (initialize, tools/list, tools/call, ping)
 // Anmeldung: siehe mcp-auth.js. Gelesen wird mit Raphaels eigenem Firebase-Login.
 import { checkAccess, unauthorized } from './mcp-auth.js';
-import { idTokenFor, runQuery, getDoc, listCollections, toDate, toPlain, viennaTime, parseWhen } from './mcp-firestore.js';
+import { idTokenFor, runQuery, getDoc, toDate, toPlain, viennaTime, parseWhen } from './mcp-firestore.js';
 
 const PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 const BLOCKED = ['push']; // Push-Abos der Geräte (technische Schlüssel) bleiben draußen
@@ -285,7 +285,7 @@ const TOOLS = [
       felder: { type: 'array', items: { type: 'string' }, description: 'Nur diese Felder zurückgeben' },
       limit: { type: 'integer', minimum: 1, maximum: 2000, description: 'Standard 200' } } } },
   { name: 'dokument', title: 'Dokument lesen',
-    description: 'Ein einzelnes Firestore-Dokument über seinen Pfad, z. B. "efs/main" (EFS-Dashboard) oder "leads/<id>". Ohne Pfad: Liste der Sammlungen.',
+    description: 'Ein einzelnes Firestore-Dokument über seinen Pfad, z. B. "efs/main" (EFS-Dashboard) oder "leads/<id>". Ohne Pfad: Liste der Sammlungen; nur ein Sammlungsname: deren erste 200 Dokumente.',
     inputSchema: { type: 'object', additionalProperties: false, properties: { pfad: { type: 'string' } } } }
 ].map(function (t) { t.annotations = RO; return t; });
 
@@ -320,7 +320,8 @@ async function callTool(name, a, tok) {
     return { anzahl: rows.length, dokumente: rows.map(function (r) { return Object.assign({ id: r.id }, toPlain(r.data)); }) };
   }
   if (name === 'dokument') {
-    if (!a.pfad) return { sammlungen: (await listCollections(tok)).filter(function (c) { return !blocked(c); }) };
+    // Sammlungen auflisten darf nur ein Admin – deshalb die bekannten Sammlungen fest
+    if (!a.pfad) return { sammlungen: ['leads', 'funnel_events', 'reminders', 'efs'], hinweis: 'efs/main = EFS-Dashboard; Dokumente einer Sammlung: Pfad = Sammlungsname' };
     if (blocked(a.pfad)) throw new Error('Dieses Dokument ist gesperrt');
     const parts = String(a.pfad).split('/').filter(Boolean);
     if (parts.length % 2 === 1) {
@@ -328,8 +329,7 @@ async function callTool(name, a, tok) {
       return { hinweis: 'Pfad ist eine Sammlung – erste 200 Dokumente', anzahl: rows.length, dokumente: rows.map(function (r) { return Object.assign({ id: r.id }, toPlain(r.data)); }) };
     }
     const d = await getDoc(tok, parts.join('/'));
-    const sub = await listCollections(tok, parts.join('/')).catch(function () { return []; });
-    return Object.assign({ id: d.id }, toPlain(d.data), sub.length ? { __untersammlungen: sub } : {});
+    return Object.assign({ id: d.id }, toPlain(d.data));
   }
   throw new Error('Unbekanntes Werkzeug: ' + name);
 }
