@@ -8,6 +8,14 @@ import { handleCal, handleIcs } from './cal.js';
 import { handleMcp } from './mcp.js';
 import { protectedResourceMetadata, authServerMetadata, handleRegister, handleAuthorize, handleApprove, handleToken } from './mcp-auth.js';
 
+// Fehler im Connector lesbar zurückgeben statt Cloudflare-Fehlerseite 1101 (ohne geheime Werte)
+async function safe(fn) {
+  try { return await fn(); } catch (e) {
+    return new Response(JSON.stringify({ error: 'server_error', error_description: String(e && e.message || e) }),
+      { status: 500, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' } });
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -15,13 +23,13 @@ export default {
     if (url.pathname === '/api/cal') return handleCal(request, env);
     if (url.pathname === '/api/kalender') return handleIcs(request);
     // Dashboard-Connector für Claude (nur lesen), Anmeldung über Raphaels Google-Login
-    if (url.pathname === '/api/mcp') return handleMcp(request, env);
+    if (url.pathname === '/api/mcp') return safe(() => handleMcp(request, env));
     if (url.pathname.startsWith('/.well-known/oauth-protected-resource')) return protectedResourceMetadata(url.origin);
     if (url.pathname === '/.well-known/oauth-authorization-server' || url.pathname === '/.well-known/openid-configuration') return authServerMetadata(url.origin);
-    if (url.pathname === '/api/oauth/register') return handleRegister(request, env);
-    if (url.pathname === '/api/oauth/authorize') return handleAuthorize(request, env);
-    if (url.pathname === '/api/oauth/approve') return handleApprove(request, env);
-    if (url.pathname === '/api/oauth/token') return handleToken(request, env);
+    if (url.pathname === '/api/oauth/register') return safe(() => handleRegister(request, env));
+    if (url.pathname === '/api/oauth/authorize') return safe(() => handleAuthorize(request, env));
+    if (url.pathname === '/api/oauth/approve') return safe(() => handleApprove(request, env));
+    if (url.pathname === '/api/oauth/token') return safe(() => handleToken(request, env));
     if (url.pathname.startsWith('/api/')) return new Response('Not found', { status: 404 });
     return env.ASSETS.fetch(request);
   },
