@@ -187,6 +187,9 @@
     border:1px solid var(--border-strong);border-radius:9px;padding:9px 12px;
   }
   .funnel-controls select:focus{outline:none;border-color:var(--accent);}
+  /* lange Anzeigen-/Anzeigengruppen-Namen: Auswahlfeld nicht breiter als die Karte (Handy) */
+  .funnel-controls{min-width:0;max-width:100%;}
+  .toolbar select,.funnel-controls select{max-width:100%;min-width:0;text-overflow:ellipsis;}
   .funnel-rows{display:grid;gap:6px;}
   .funnel-row{display:grid;grid-template-columns:minmax(150px,240px) 1fr 64px 70px;align-items:center;gap:14px;font-size:13.5px;}
   .funnel-row .lbl{color:var(--text-dim);}

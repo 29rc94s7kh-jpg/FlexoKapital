@@ -39,6 +39,35 @@
   var MAX_CALLS = 4;
   var viewingTrash = false;
 
+  // ---- Anzeigengruppe aus dem Anzeigennamen (seit 5.12.2026) ----
+  // Die Website speichert pro Besuch nur den Anzeigennamen (utm_content={{ad.name}}). Jede Kampagne hat
+  // genau eine Anzeigengruppe, und der Anzeigenname verrät, zu welcher sie gehört.
+  // Neue Anzeigengruppe = neue Zeile ganz oben. Anzeigennamen eindeutig halten ("Name - Ad Datum").
+  var ADSET_RULES = [
+    {name: '03 - Adset Zwischending 05.12.2026', test: /- Ad 05\.12\.2026$/},
+    {name: '02 - Adset Kontaktschritt 28.11.2026', test: /- Ad (28|30)\.11\.2026( \(Kontaktschritt\))?$/},
+    {name: '01 - Adset 01.10.2026', test: /- Ad (01\.10|15\.11|18\.11)\.2026$/}
+  ];
+  // Anzeigennamen vereinheitlichen: Meta schickt Leerzeichen teils als "+" und Klammern teils als "%28"/"%29"
+  function normAdName(ad){
+    var s = String(ad || '');
+    if(/%[0-9A-Fa-f]{2}/.test(s)){ try{ s = decodeURIComponent(s); }catch(e){} }
+    return s.replace(/\+/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function adsetOfAd(ad){
+    ad = normAdName(ad);
+    if(!ad) return '';
+    for(var i = 0; i < ADSET_RULES.length; i++){ if(ADSET_RULES[i].test.test(ad)) return ADSET_RULES[i].name; }
+    return '';
+  }
+  // Optionen "Anzeigengruppe: …" in der Reihenfolge von ADSET_RULES; onlyThese = {name: 1} schränkt auf vorhandene ein
+  function adsetOptionsHtml(onlyThese){
+    return ADSET_RULES.filter(function(r){ return !onlyThese || onlyThese[r.name]; }).map(function(r){
+      return '<option value="as:' + escapeHtml(r.name).replace(/"/g, '&quot;') + '">Anzeigengruppe: ' + escapeHtml(r.name) + '</option>';
+    }).join('');
+  }
+  if(sourceFilter) sourceFilter.insertAdjacentHTML('beforeend', adsetOptionsHtml());
+
   var STATUS_META = {
     '': {label: 'Neu', color: 'var(--muted)', bg: 'rgba(143,160,166,.16)'},
     'kontaktiert': {label: 'Kontaktiert', color: 'var(--accent)', bg: 'var(--accent-soft)'},
@@ -687,7 +716,7 @@
     document.getElementById('statKontakt').textContent = kontaktCount;
   }
 
-  function matchesFilters(lead){
+  function matchesFilters(lead, docId){
     var statusVal = statusFilter.value;
     if(statusVal !== 'alle' && (lead.status || '') !== statusVal) return false;
 
@@ -696,6 +725,10 @@
       var isFunnel = lead.source === 'erstgespraech_funnel';
       if(sourceVal === 'erstgespraech_funnel' && !isFunnel) return false;
       if(sourceVal === 'kontakt' && isFunnel) return false;
+      if(sourceVal.indexOf('as:') === 0){
+        var at = isFunnel ? leadAttribution[docId] : null;
+        if(!at || adsetOfAd(at.ad) !== sourceVal.slice(3)) return false;
+      }
     }
 
     var term = searchInput.value.trim().toLowerCase();
@@ -771,7 +804,7 @@
     var activeDocs = docs.filter(function(doc){ return !doc.data().deleted; });
     var deletedDocs = docs.filter(function(doc){ return !!doc.data().deleted; });
     var baseDocs = viewingTrash ? deletedDocs : activeDocs;
-    var filtered = baseDocs.filter(function(doc){ return matchesFilters(doc.data()); });
+    var filtered = baseDocs.filter(function(doc){ return matchesFilters(doc.data(), doc.id); });
     // Feld, in dem gerade getippt wird, merken, damit ein Live-Update nichts überschreibt
     var keep = null;
     try{
@@ -1464,8 +1497,8 @@
     unsubscribeLeads = db.collection('leads').orderBy('createdAt', 'desc').onSnapshot(function(snap){
       allLeadDocs = mergeAnswerDocs(snap.docs);
       computeStats(allLeadDocs);
-      renderTable(allLeadDocs);
       matchAttribution();
+      renderTable(allLeadDocs);
       renderQuality();
     }, function(err){
       console.error('Leads konnten nicht geladen werden:', err);
@@ -1541,16 +1574,18 @@
     if(filter === 'alle') return true;
     if(filter.indexOf('src:') === 0) return (d.src || '') === filter.slice(4);
     if(filter.indexOf('ad:') === 0) return (d.ad || '') === filter.slice(3);
+    if(filter.indexOf('as:') === 0) return adsetOfAd(d.ad) === filter.slice(3);
     if(filter.indexOf('dev:') === 0) return (d.dev || '') === filter.slice(4);
     return true;
   }
 
   function fillFunnelSourceOptions(){
     var current = funnelSource.value;
-    var srcs = {}, ads = {};
-    funnelDocs.forEach(function(d){ if(d.src) srcs[d.src] = 1; if(d.ad) ads[d.ad] = 1; });
+    var srcs = {}, ads = {}, adsets = {};
+    funnelDocs.forEach(function(d){ if(d.src) srcs[d.src] = 1; if(d.ad){ ads[d.ad] = 1; var as = adsetOfAd(d.ad); if(as) adsets[as] = 1; } });
     var html = '<option value="alle">Alle Quellen</option>';
     Object.keys(srcs).sort().forEach(function(k){ html += '<option value="src:'+escapeHtml(k).replace(/"/g,'&quot;')+'">Quelle: '+escapeHtml(k)+'</option>'; });
+    html += adsetOptionsHtml(adsets);
     Object.keys(ads).sort().forEach(function(k){ html += '<option value="ad:'+escapeHtml(k).replace(/"/g,'&quot;')+'">Anzeige: '+escapeHtml(k)+'</option>'; });
     html += '<option value="dev:mobil">Gerät: mobil</option><option value="dev:desktop">Gerät: desktop</option>';
     funnelSource.innerHTML = html;
@@ -1692,7 +1727,7 @@
       funnelDocs = snap.docs.map(function(doc){
         var d = doc.data();
         // ältere Einträge: "B+-+Ad+01.10.2026" und "B - Ad 01.10.2026" als dieselbe Anzeige zählen
-        if(d.ad) d.ad = String(d.ad).replace(/\+/g, ' ').replace(/\s+/g, ' ').trim();
+        if(d.ad) d.ad = normAdName(d.ad);
         return d;
       });
       fillFunnelSourceOptions();
@@ -1723,9 +1758,10 @@
     db.collection('funnel_events').where('e', '==', 'abgeschickt').get().then(function(snap){
       submitEvents = snap.docs.map(function(doc){
         var d = doc.data();
-        return { t: tsToDate(d.t), ad: d.ad ? String(d.ad).replace(/\+/g, ' ').replace(/\s+/g, ' ').trim() : '', src: d.src || '' };
+        return { t: tsToDate(d.t), ad: d.ad ? normAdName(d.ad) : '', src: d.src || '' };
       }).filter(function(e){ return e.t; });
       matchAttribution();
+      if(sourceFilter && sourceFilter.value.indexOf('as:') === 0) renderTable(allLeadDocs);
       renderQuality();
     }).catch(function(err){
       console.error('Anzeigen-Zuordnung konnte nicht geladen werden:', err);
@@ -1766,8 +1802,10 @@
   function fillQualitySourceOptions(){
     var current = qualitySource.value || 'alle';
     var ads = {};
-    allLeadDocs.forEach(function(doc){ var k = leadAdKey(doc); if(k.indexOf('ad:') === 0) ads[k.slice(3)] = 1; });
+    var adsets = {};
+    allLeadDocs.forEach(function(doc){ var k = leadAdKey(doc); if(k.indexOf('ad:') === 0){ ads[k.slice(3)] = 1; var as = adsetOfAd(k.slice(3)); if(as) adsets[as] = 1; } });
     var html = '<option value="alle">Alle Quellen</option><option value="typ:funnel">Fragebogen</option><option value="typ:kontakt">Kontaktformular</option>';
+    html += adsetOptionsHtml(adsets);
     Object.keys(ads).sort().forEach(function(k){ html += '<option value="ad:' + escapeHtml(k).replace(/"/g, '&quot;') + '">Anzeige: ' + escapeHtml(k) + '</option>'; });
     html += '<option value="__none">Fragebogen ohne Anzeige</option><option value="__unknown">Fragebogen, Anzeige unbekannt</option>';
     qualitySource.innerHTML = html;
@@ -1778,6 +1816,7 @@
     var lead = doc.data();
     if(filter === 'typ:funnel') return lead.source === 'erstgespraech_funnel';
     if(filter === 'typ:kontakt') return lead.source !== 'erstgespraech_funnel';
+    if(filter.indexOf('as:') === 0){ var a = leadAttribution[doc.id]; return !!a && adsetOfAd(a.ad) === filter.slice(3); }
     return leadAdKey(doc) === filter;
   }
   function pct(a, b){ return b > 0 ? Math.round(a / b * 100) + ' %' : '–'; }
