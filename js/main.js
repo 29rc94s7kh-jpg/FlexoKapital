@@ -166,7 +166,13 @@
       });
       document.body.classList.toggle('funnel-active', id === 'erstgespraech');
       if(id !== 'erstgespraech') document.body.classList.remove('funnel-contact');
-      if(id === 'erstgespraech' && typeof resetFunnel === 'function') resetFunnel();
+      // Beim allerersten Aufruf mit #erstgespraech ist der Fragebogen-Code weiter unten noch nicht
+      // gelaufen (passiert bei "Bewegung reduzieren", weil dann ohne Verzoegerung umgeschaltet wird).
+      // Dann erst nach dem Laden zuruecksetzen, sonst bricht das ganze Skript ab.
+      if(id === 'erstgespraech' && typeof resetFunnel === 'function'){
+        if(typeof funnelState === 'object' && funnelState) resetFunnel();
+        else setTimeout(resetFunnel, 0);
+      }
       updateNavIndicator();
       if(push !== false) history.replaceState(null,'','#'+id);
       window.scrollTo({top:0,behavior:'instant' in window ? 'instant' : 'auto'});
@@ -276,9 +282,15 @@
   // Wird nur an Meta gesendet, wenn der Besucher Cookies akzeptiert hat (fbq existiert).
   // Seit 1.12.2026 blockiert die Cookie-Leiste die Seite nicht mehr: Wer erst antwortet und später
   // "Akzeptieren" klickt, bekommt die bis dahin passierten Ereignisse nachgeschickt (siehe trackMeta).
+  // Seit 5.12.2026 zwei "Zwischending"-Ereignisse fuer die Optimierung auf passende Leute
+  // (Anlagedauer 15+ Jahre, siehe renderFunnelResult): Kontaktschritt mit 15+ Jahren und
+  // Telefonnummer angefangen (mind. 3 Ziffern) mit 15+ Jahren. Nur Standard-Ereignisse,
+  // die eine Lead-Kampagne als Ziel erlaubt. Es geht nie eine Antwort an Meta, nur das Ereignis.
   var FUNNEL_META_EVENTS = {
     FragebogenGestartet: 'ViewContent',
-    FragebogenKontaktschritt: 'InitiateCheckout'
+    FragebogenKontaktschritt: 'InitiateCheckout',
+    Kontaktschritt15: 'CompleteRegistration',
+    Nummer15: 'Contact'
   };
   var funnelTracked = {};
   // Meta-Standard-Ereignis senden oder bis zur Zustimmung merken. Ohne Zustimmung geht nie etwas an Meta.
@@ -508,6 +520,10 @@
     document.body.classList.toggle('funnel-contact', n === FUNNEL_CONTACT_STEP);
     // Meta-Ereignis "Kontaktschritt" beim Erreichen der Kontaktdaten
     if(n === FUNNEL_CONTACT_STEP) trackFunnelOnce('FragebogenKontaktschritt');
+    if(n === FUNNEL_CONTACT_STEP && funnelResultKind === 'passt'){
+      trackFunnelOnce('Kontaktschritt15');
+      logVisitEvent('f4_kontakt_15plus');
+    }
     if(FUNNEL_STEP_EVENTS[n]) logVisitEvent(FUNNEL_STEP_EVENTS[n]);
     var intro = document.getElementById('funnelIntro');
     if(intro) intro.hidden = (n !== FUNNEL_ORDER[0]);
@@ -634,6 +650,16 @@
     funnelPhoneInput.setCustomValidity(funnelPhoneInput.value.trim() && digits < 8 ? 'Bitte gib deine vollständige Telefonnummer ein.' : '');
   }
   if(funnelPhoneInput) funnelPhoneInput.addEventListener('input', checkFunnelPhone);
+  // "Nummer angefangen": ab 3 Ziffern (auch bei Autofill), je Besuch nur einmal
+  function trackFunnelPhoneStart(){
+    if(!funnelPhoneInput || funnelPhoneInput.value.replace(/\D/g, '').length < 3) return;
+    logVisitEvent('f4_nummer_start');
+    if(funnelResultKind === 'passt'){
+      trackFunnelOnce('Nummer15');
+      logVisitEvent('f4_nummer_15plus');
+    }
+  }
+  if(funnelPhoneInput) funnelPhoneInput.addEventListener('input', trackFunnelPhoneStart);
   // Nachricht ist eingeklappt und erscheint erst auf Klick
   var funnelNoteToggle = document.getElementById('funnelNoteToggle');
   if(funnelNoteToggle){

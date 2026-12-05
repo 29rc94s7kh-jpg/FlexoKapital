@@ -1502,8 +1502,15 @@
   ];
   // Fragebogen mit Ergebnis im Kontaktschritt (ab 1.12.2026): gleiche Fragen/Ereignisse wie v3,
   // Besuche erkennbar am Marker "f4_version" (wird zusammen mit "fragebogen_gesehen" geloggt)
-  var FUNNEL_STEPS_V4 = FUNNEL_STEPS_V3.map(function(st){
-    return st.key === 'f3_erfahrung' ? {key:st.key, label:st.label, sub:'Kontaktschritt mit Ergebnis erreicht'} : st;
+  // Seit 5.12.2026 zusaetzlich die "Zwischending"-Ereignisse (Optimierungsziel Kampagne 03).
+  // Zeilen mit share:true zeigen statt Abbruch den Anteil an der letzten normalen Zeile.
+  var FUNNEL_STEPS_V4 = [];
+  FUNNEL_STEPS_V3.forEach(function(st){
+    if(st.key !== 'f3_erfahrung'){ FUNNEL_STEPS_V4.push(st); return; }
+    FUNNEL_STEPS_V4.push({key:st.key, label:st.label, sub:'Kontaktschritt mit Ergebnis erreicht'});
+    FUNNEL_STEPS_V4.push({key:'f4_kontakt_15plus', label:'davon 15+ Jahre Zeit', sub:'Meta: CompleteRegistration (neu)', optional:true, share:true});
+    FUNNEL_STEPS_V4.push({key:'f4_nummer_start', label:'Nummer angefangen', sub:'mind. 3 Ziffern (neu)', optional:true, share:true});
+    FUNNEL_STEPS_V4.push({key:'f4_nummer_15plus', label:'Nummer angefangen + 15+ Jahre', sub:'Meta: Contact (neu)', optional:true, share:true});
   });
   // Fragebogen bis 15.11.2026 (Ereignisse nach Schrittnummer)
   var FUNNEL_STEPS_V1 = [
@@ -1641,6 +1648,7 @@
     FUNNEL_STEPS.forEach(function(st, i){
       var c = counts[i];
       var dropTxt = '', dropBad = false;
+      if(st.share && prevCount !== null && prevCount > 0) dropTxt = Math.round(c / prevCount * 100) + ' %';
       if(!st.optional && prevCount !== null && prevCount > 0){
         var drop = Math.round((1 - c / prevCount) * 100);
         dropTxt = drop > 0 ? '−' + drop + ' %' : '±0 %';
@@ -1659,7 +1667,7 @@
     var sw = isV4 ? f4Start : (funnelVersion.value === 'v3' ? funnelV3Start : funnelV2Start);
     var since = sw ? ' (Umstellung: ' + formatDay(sw) + ')' : '';
     funnelFoot.textContent = inVersion
-      ? ('Abschlussquote ab „Fragebogen gesehen“: ' + (seen ? Math.round(done / seen * 1000) / 10 : 0) + ' %. Rote Werte = besonders viele Abbrüche an dieser Stelle.' + since)
+      ? ('Abschlussquote ab „Fragebogen gesehen“: ' + (seen ? Math.round(done / seen * 1000) / 10 : 0) + ' %. Rote Werte = besonders viele Abbrüche an dieser Stelle.' + (isV4 ? ' Graue Zeilen unter dem Kontaktschritt: Anteil am Kontaktschritt (gezählt seit 5.12.).' : '') + since)
       : ((isV4 && !f4Start) || (funnelVersion.value === 'v3' && !funnelV3Start) || (funnelVersion.value === 'v2' && !funnelV2Start) ? 'Noch keine Daten seit der Umstellung des Fragebogens.' : 'Noch keine Daten im gewählten Zeitraum.' + since);
   }
 
