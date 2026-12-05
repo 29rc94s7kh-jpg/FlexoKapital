@@ -1562,8 +1562,20 @@
   var FUNNEL_STEPS = FUNNEL_STEPS_V2;
   var funnelVersion = document.getElementById('funnelVersion');
   // Zeitpunkte der Umstellungen = erstes Ereignis der jeweiligen Version (null = noch keins)
-  var funnelV2Start = undefined;
-  var funnelV3Start = undefined;
+  // Seit 5.12.2026: Umstellungszeitpunkte nur einmal pro Gerät ermitteln und merken (ändern sich nicht mehr).
+  // Die Abfragen dafür lesen alle Ereignisse einer Version und haben das Firestore-Tageskontingent aufgebraucht.
+  function readSwitch(k){ try{ var v = localStorage.getItem(k); var d = v ? new Date(v) : null; return d && !isNaN(d) ? d : undefined; }catch(e){ return undefined; } }
+  function saveSwitch(k, d){ try{ if(d) localStorage.setItem(k, d.toISOString()); }catch(e){} }
+  var funnelV2Start = readSwitch('fk_funnel_v2_start');
+  var funnelV3Start = readSwitch('fk_funnel_v3_start');
+  // Fragebogen mit Ergebnis (v4) läuft seit 1.12.2026: für diese Ansicht erst ab dann laden (spart Lesezugriffe)
+  var V4_FLOOR = new Date('2026-11-30T23:00:00Z');
+  var funnelLoadedSince = null;
+  function funnelSinceFor(days){
+    var d = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+    if(funnelVersion.value === 'v4' && d < V4_FLOOR) d = V4_FLOOR;
+    return d;
+  }
   var funnelRange = document.getElementById('funnelRange');
   var funnelSource = document.getElementById('funnelSource');
   var funnelRows = document.getElementById('funnelRows');
@@ -1708,20 +1720,25 @@
 
   function loadFunnel(){
     var days = parseInt(funnelRange.value, 10) || 30;
-    var since = firebase.firestore.Timestamp.fromDate(new Date(Date.now() - days * 24 * 60 * 60 * 1000));
+    var sinceDate = funnelSinceFor(days);
+    var since = firebase.firestore.Timestamp.fromDate(sinceDate);
+    // Umstellungszeitpunkte braucht nur die Ansicht der älteren Fragebögen
+    var needSwitch = ['v1', 'v2', 'v3'].indexOf(funnelVersion.value) !== -1;
     funnelFoot.textContent = 'Lädt…';
-    var v2Query = funnelV2Start !== undefined && funnelV2Start !== null ? Promise.resolve(null) :
+    var v2Query = (funnelV2Start !== undefined && funnelV2Start !== null) || !needSwitch ? Promise.resolve(null) :
       db.collection('funnel_events').where('e', '>=', 'f2_').where('e', '<', 'f2`').get().then(function(snap){
         var min = null;
         snap.docs.forEach(function(doc){ var d = doc.data(); if(String(d.e || '').indexOf('f2_') !== 0) return; var t = tsToDate(d.t); if(t && (!min || t < min)) min = t; });
         // erster Besuch mit neuem Fragebogen hat schon "Seite"/"gesehen" kurz davor geloggt
         funnelV2Start = min ? new Date(min.getTime() - 30 * 60 * 1000) : null;
+        saveSwitch('fk_funnel_v2_start', funnelV2Start);
       }).catch(function(err){ console.error('Umstellungszeitpunkt nicht ermittelbar:', err); funnelV2Start = null; });
-    var v3Query = funnelV3Start !== undefined && funnelV3Start !== null ? Promise.resolve(null) :
+    var v3Query = (funnelV3Start !== undefined && funnelV3Start !== null) || !needSwitch ? Promise.resolve(null) :
       db.collection('funnel_events').where('e', '>=', 'f3_').where('e', '<', 'f3`').get().then(function(snap){
         var min = null;
         snap.docs.forEach(function(doc){ var d = doc.data(); if(String(d.e || '').indexOf('f3_') !== 0) return; var t = tsToDate(d.t); if(t && (!min || t < min)) min = t; });
         funnelV3Start = min ? new Date(min.getTime() - 30 * 60 * 1000) : null;
+        saveSwitch('fk_funnel_v3_start', funnelV3Start);
       }).catch(function(err){ console.error('Umstellungszeitpunkt v3 nicht ermittelbar:', err); funnelV3Start = null; });
     Promise.all([v2Query, v3Query]).then(function(){ return db.collection('funnel_events').where('t', '>=', since).get(); }).then(function(snap){
       funnelDocs = snap.docs.map(function(doc){
@@ -1730,6 +1747,7 @@
         if(d.ad) d.ad = normAdName(d.ad);
         return d;
       });
+      funnelLoadedSince = sinceDate;
       fillFunnelSourceOptions();
       renderFunnel();
     }).catch(function(err){
@@ -1739,7 +1757,12 @@
   }
   funnelRange.addEventListener('change', loadFunnel);
   funnelSource.addEventListener('change', renderFunnel);
-  funnelVersion.addEventListener('change', renderFunnel);
+  // ältere Fragebögen brauchen ältere Daten: dann nachladen, sonst nur neu zeichnen
+  funnelVersion.addEventListener('change', function(){
+    var days = parseInt(funnelRange.value, 10) || 7;
+    if(!funnelLoadedSince || funnelSinceFor(days) < funnelLoadedSince || ['v1', 'v2', 'v3'].indexOf(funnelVersion.value) !== -1 && (funnelV2Start === undefined || funnelV3Start === undefined)) loadFunnel();
+    else renderFunnel();
+  });
   document.getElementById('funnelReload').addEventListener('click', loadFunnel);
 
   // ---- Lead-Qualität: was aus den Leads wird (Anruf → Termin → Abschluss) ----

@@ -42,7 +42,7 @@ async function googleKeys() {
   jwkCache = { keys: data.keys || [], until: Date.now() + (m ? Number(m[1]) * 1000 : 3600000) };
   return jwkCache.keys;
 }
-async function verifyFirebaseToken(token) {
+export async function verifyFirebaseToken(token) {
   const parts = String(token || '').split('.');
   if (parts.length !== 3) throw new Error('Kein gültiger Login');
   let header, payload;
