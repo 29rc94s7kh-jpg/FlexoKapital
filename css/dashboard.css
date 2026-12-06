@@ -68,6 +68,7 @@
   }
   .badge.funnel{background:var(--accent-soft);color:var(--accent);}
   .badge.kontakt{background:rgba(143,160,166,.16);color:var(--muted);}
+  .badge.polizzen{background:rgba(79,191,139,.14);color:#4FBF8B;}
   .cell-name{font-weight:600;}
   .nm-first{font-weight:400;}
   .nm-last{font-weight:700;}

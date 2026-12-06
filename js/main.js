@@ -108,7 +108,7 @@
   }
 
   // ---- navigation (hash-based, single file "pages") ----
-  var pages = ['start','warum','leistungen','ueber-mich','kontakt','erstgespraech','impressum','datenschutz'];
+  var pages = ['start','warum','leistungen','polizzen-check','ueber-mich','kontakt','erstgespraech','impressum','datenschutz'];
   var mobileMenu = document.getElementById('mobileMenu');
   var mobileToggle = document.getElementById('mobileNavToggle');
   function closeMobileMenu(){
@@ -759,4 +759,14 @@
     var n = parseInt(e.key, 10);
     if(n >= 1 && n <= opts.length) opts[n-1].click();
   });
+
+  // Für den Polizzen-Check (js/polizzen.js, ab 6.12.2026): dieselben Helfer wie der Erstgespräch-Fragebogen
+  window.flexoLead = {
+    saveLead: saveLead,
+    logVisitEvent: logVisitEvent,
+    notifyNewLead: notifyNewLead,
+    trackMeta: trackMeta,
+    sendConfirmationEmail: sendConfirmationEmail,
+    TEMPLATE_FUNNEL: EMAILJS_TEMPLATE_FUNNEL
+  };
 })();

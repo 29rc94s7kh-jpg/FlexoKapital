@@ -63,7 +63,7 @@ function apptsOf(l) {
 async function loadLeads(tok) {
   const [docs, submits] = await Promise.all([
     runQuery(tok, { collection: 'leads' }),
-    runQuery(tok, { collection: 'funnel_events', where: [['e', '==', 'abgeschickt']], select: ['t', 'ad', 'src'] })
+    runQuery(tok, { collection: 'funnel_events', where: [['e', 'in', ['abgeschickt', 'pc_abgeschickt']]], select: ['t', 'ad', 'src', 'e'] })
   ]);
   const byParent = {};
   const leads = [];
@@ -76,13 +76,15 @@ async function loadLeads(tok) {
     if (extra && extra.answers) { d.data.answers = Object.assign({}, d.data.answers || {}, extra.answers); d.data.answersPending = false; }
   });
   // Zuordnung Lead -> Anzeige: Ereignis "abgeschickt" höchstens 2 Minuten neben dem Eingang
-  const evs = submits.map(function (s) { return { t: toDate(s.data.t), ad: normAdName(s.data.ad), src: s.data.src || '' }; }).filter(function (e) { return e.t; });
+  const evs = submits.map(function (s) { return { t: toDate(s.data.t), ad: normAdName(s.data.ad), src: s.data.src || '', e: s.data.e }; }).filter(function (e) { return e.t; });
   const pairs = [];
   leads.forEach(function (d) {
-    if (d.data.source !== 'erstgespraech_funnel') return;
+    // Fragebogen-Leads über "abgeschickt", Polizzen-Check-Leads (ab 6.12.2026) über "pc_abgeschickt"
+    if (d.data.source !== 'erstgespraech_funnel' && d.data.source !== 'polizzen_check') return;
+    const want = d.data.source === 'polizzen_check' ? 'pc_abgeschickt' : 'abgeschickt';
     const c = toDate(d.data.createdAt);
     if (!c) return;
-    evs.forEach(function (e, i) { const diff = Math.abs(e.t - c); if (diff <= 120000) pairs.push({ d: d, i: i, diff: diff }); });
+    evs.forEach(function (e, i) { if (e.e !== want) return; const diff = Math.abs(e.t - c); if (diff <= 120000) pairs.push({ d: d, i: i, diff: diff }); });
   });
   pairs.sort(function (a, b) { return a.diff - b.diff; });
   const used = {};
@@ -98,7 +100,8 @@ function leadOut(d) {
   const l = d.data;
   const c = toDate(l.createdAt);
   return Object.assign({ id: d.id, eingang: viennaTime(c), alter_stunden: c ? Math.round((Date.now() - c) / 36e5) : null,
-    zuordnung: d.attribution || (l.source === 'erstgespraech_funnel' ? 'unbekannt' : 'Kontaktformular') }, toPlain(l));
+    quelle: l.source === 'erstgespraech_funnel' ? 'Fragebogen' : l.source === 'polizzen_check' ? 'Polizzen-Check' : 'Kontaktformular',
+    zuordnung: d.attribution || (l.source === 'erstgespraech_funnel' || l.source === 'polizzen_check' ? 'unbekannt' : 'Kontaktformular') }, toPlain(l));
 }
 function matchesLead(d, a, r) {
   const l = d.data;
@@ -109,7 +112,8 @@ function matchesLead(d, a, r) {
   if (r.until && (!c || c >= r.until)) return false;
   if (a.status) { const st = l.status || 'neu'; if (st !== a.status) return false; }
   if (a.quelle === 'fragebogen' && l.source !== 'erstgespraech_funnel') return false;
-  if (a.quelle === 'kontakt' && l.source === 'erstgespraech_funnel') return false;
+  if (a.quelle === 'polizzen' && l.source !== 'polizzen_check') return false;
+  if (a.quelle === 'kontakt' && (l.source === 'erstgespraech_funnel' || l.source === 'polizzen_check')) return false;
   if (a.anzeigengruppe && !(d.attribution && adsetMatches(d.attribution.anzeigengruppe, a.anzeigengruppe))) return false;
   if (a.anzeige && !(d.attribution && d.attribution.anzeige === normAdName(a.anzeige))) return false;
   if (a.nicht_angerufen && ((l.calls || []).length || l.status)) return false;
@@ -164,7 +168,8 @@ async function funnel(tok, a) {
 }
 const STEP_HELP = 'Ereignisse: seite = Seite geöffnet, fragebogen_gesehen, gestartet = erste Frage beantwortet, f3_alter, f3_zeithorizont, f3_art, f3_betrag, ' +
   'f3_erfahrung = Kontaktschritt erreicht, f4_version = Besuch mit Ergebnis-Fragebogen (ab Dez. 2026), f4_kontakt_15plus = Kontaktschritt mit 15+ Jahren (Meta CompleteRegistration), ' +
-  'f4_nummer_start = Telefonnummer angefangen, f4_nummer_15plus = Nummer + 15+ Jahre (Meta Contact), abgeschickt = Lead; ab_A/ab_B = A/B-Test 29.11.–1.12.; f2_* = Fragebogen 15.–25.11.; schritt_* = bis 15.11.';
+  'f4_nummer_start = Telefonnummer angefangen, f4_nummer_15plus = Nummer + 15+ Jahre (Meta Contact), abgeschickt = Lead; ab_A/ab_B = A/B-Test 29.11.–1.12.; f2_* = Fragebogen 15.–25.11.; schritt_* = bis 15.11. ' +
+  'Polizzen-Check (Seite #polizzen-check, ab 6.12.2026): pc_seite = Seite aufgerufen, pc_gesehen = Fragebogen gesehen, pc_gestartet = Frage 1 (Anliegen) beantwortet, pc_vertragsart, pc_seit, pc_kontakt = Kontaktschritt erreicht, pc_nummer_start, pc_abgeschickt = Lead.';
 
 // ---------- Lead-Qualität (wie im Dashboard) ----------
 function quality(leads, a) {
@@ -180,9 +185,10 @@ function quality(leads, a) {
     if (r.until && (!c || c >= r.until)) return;
     const at = d.attribution;
     let k = 'alle';
-    if (gruppe === 'anzeigengruppe') k = l.source !== 'erstgespraech_funnel' ? 'Kontaktformular' : at ? (at.anzeigengruppe || (at.anzeige ? 'andere Anzeige: ' + at.anzeige : 'Fragebogen ohne Anzeige')) : 'Fragebogen, Anzeige unbekannt';
-    else if (gruppe === 'anzeige') k = l.source !== 'erstgespraech_funnel' ? 'Kontaktformular' : at ? (at.anzeige || 'Fragebogen ohne Anzeige') : 'Fragebogen, Anzeige unbekannt';
-    else if (gruppe === 'quelle') k = l.source === 'erstgespraech_funnel' ? 'Fragebogen' : 'Kontaktformular';
+    const pc = l.source === 'polizzen_check';
+    if (gruppe === 'anzeigengruppe') k = pc ? 'Polizzen-Check' : l.source !== 'erstgespraech_funnel' ? 'Kontaktformular' : at ? (at.anzeigengruppe || (at.anzeige ? 'andere Anzeige: ' + at.anzeige : 'Fragebogen ohne Anzeige')) : 'Fragebogen, Anzeige unbekannt';
+    else if (gruppe === 'anzeige') k = pc ? 'Polizzen-Check' : l.source !== 'erstgespraech_funnel' ? 'Kontaktformular' : at ? (at.anzeige || 'Fragebogen ohne Anzeige') : 'Fragebogen, Anzeige unbekannt';
+    else if (gruppe === 'quelle') k = l.source === 'erstgespraech_funnel' ? 'Fragebogen' : pc ? 'Polizzen-Check' : 'Kontaktformular';
     const g = groups[k] || (groups[k] = { leads: 0, angerufen: 0, erreicht: 0, kennenlern_vereinbart: 0, kennenlern_offen: 0, kennenlern_stattgefunden: 0,
       folgeberatung_vereinbart: 0, abschluss: 0, eh_summe: 0, nicht_erschienen: 0, abgesagt: 0, kein_interesse_telefon: 0, nicht_erreichbar_max_anrufe: 0 });
     const appts = apptsOf(l), erst = appts.filter(function (x) { return x.type === 'erst'; }), ber = appts.filter(function (x) { return x.type === 'beratung'; });
@@ -251,7 +257,7 @@ const TOOLS = [
       seit: { type: 'string', description: 'Eingang ab, z. B. 2026-12-01 oder 2026-12-01 18:00 (Wiener Zeit)' },
       bis: { type: 'string', description: 'Eingang vor (exklusiv)' },
       status: { type: 'string', enum: ['neu', 'kontaktiert', 'termin', 'abschluss', 'kein_interesse'] },
-      quelle: { type: 'string', enum: ['fragebogen', 'kontakt'] },
+      quelle: { type: 'string', enum: ['fragebogen', 'polizzen', 'kontakt'], description: 'fragebogen = Erstgespräch-Fragebogen, polizzen = Polizzen-Check (ab 6.12.2026), kontakt = Kontaktformular' },
       anzeigengruppe: { type: 'string', description: 'Teil des Namens, z. B. "03" oder "Zwischending"' },
       anzeige: { type: 'string', description: 'Genauer Anzeigenname, z. B. "H - Ad 05.12.2026"' },
       suche: { type: 'string', description: 'Name, E-Mail oder Telefonnummer (auch Ziffernfolge)' },
@@ -348,7 +354,7 @@ async function handleOne(msg, auth) {
         const v = PROTOCOLS.indexOf(p.protocolVersion) !== -1 ? p.protocolVersion : PROTOCOLS[0];
         return rpcResult(msg.id, { protocolVersion: v, capabilities: { tools: { listChanged: false } },
           serverInfo: { name: 'flexo-dashboard', title: 'flexo.kapital Dashboard', version: '1.0.0' },
-          instructions: 'Nur-Lese-Zugriff auf Raphaels flexo.kapital-Dashboard (Firestore): Leads, Fragebogen-Trichter, Lead-Qualität, EFS-Dashboard. ' +
+          instructions: 'Nur-Lese-Zugriff auf Raphaels flexo.kapital-Dashboard (Firestore): Leads (Quellen: Erstgespräch-Fragebogen, Polizzen-Check, Kontaktformular), Fragebogen-Trichter, Lead-Qualität, EFS-Dashboard. ' +
             'Für einen schnellen Stand "uebersicht", für Auswertungen "trichter"/"lead_qualitaet", für Rohdaten "abfrage". Zeiten sind Wiener Zeit. ' +
             'Persönliche Daten von Leads nur so weit wiedergeben, wie es für Raphaels Frage nötig ist.' });
       }

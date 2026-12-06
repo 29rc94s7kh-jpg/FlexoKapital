@@ -1,0 +1,171 @@
+// Polizzen-Check (ab 6.12.2026): eigene Seite #polizzen-check mit kurzem Fragebogen.
+// Nutzt die Helfer aus js/main.js (window.flexoLead): Lead speichern, anonyme Trichter-Ereignisse,
+// Push an Raphael, Meta-Ereignis "Lead" (nur mit Cookie-Zustimmung), Bestätigungsmail.
+// Leads: source "polizzen_check", Antworten unter answers.anliegen/vertragsart/seit/ablauf.
+// Trichter-Ereignisse (funnel_events, Präfix "pc_"): pc_seite, pc_gesehen, pc_gestartet,
+// pc_vertragsart, pc_seit, pc_kontakt, pc_nummer_start, pc_abgeschickt.
+// Bewusst KEINE Meta-Ereignisse ausser "Lead", damit die Kampagne auf "Contact" (Erstgespräch) nicht verfälscht wird.
+(function(){
+  var api = window.flexoLead;
+  var page = document.getElementById('page-polizzen-check');
+  var stage = document.getElementById('pcStage');
+  if(!api || !page || !stage) return;
+  var prefersReduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var QUESTIONS = [
+    {field:'anliegen', q:'Worum geht’s dir?', event:'pc_gestartet', options:[
+      ['pruefen','Ich will wissen, ob meine Polizze gut ist'],
+      ['ablauf','Meine Polizze läuft bald aus'],
+      ['angebot','Ich hab ein neues Angebot bekommen'],
+      ['kuendigen','Ich überlege zu kündigen']
+    ]},
+    {field:'vertragsart', q:'Was für ein Vertrag ist es?', event:'pc_vertragsart',
+      hint:'Steht meistens ganz oben auf der Polizze. Wenn nicht, kein Problem.', options:[
+      ['klassisch','Klassische Lebensversicherung'],
+      ['fondsgebunden','Fondsgebundene Lebensversicherung'],
+      ['zukunftsvorsorge','Zukunftsvorsorge (staatlich gefördert)'],
+      ['unbekannt','Weiß ich nicht genau']
+    ]},
+    {field:'seit', q:'Seit wann läuft er?', event:'pc_seit', options:[
+      ['vor2005','Vor 2005'],
+      ['2005-2015','2005 bis 2015'],
+      ['nach2015','Nach 2015'],
+      ['unbekannt','Weiß ich nicht genau']
+    ]},
+    {field:'ablauf', q:'Wann läuft er aus?', event:'pc_kontakt', options:[
+      ['unter2','In den nächsten 2 Jahren'],
+      ['2-5','In 2 bis 5 Jahren'],
+      ['spaeter','Später'],
+      ['unbekannt','Weiß ich nicht genau']
+    ]}
+  ];
+  var CONTACT = 5, DONE = 6;
+  var state = {step:1, answers:{}};
+
+  function esc(t){ return String(t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  QUESTIONS.forEach(function(q, i){
+    var el = stage.querySelector('.pc-step[data-step="'+(i+1)+'"]');
+    if(!el) return;
+    el.innerHTML = '<div class="funnel-q"><h2>'+esc(q.q)+'</h2>' + (q.hint ? '<p>'+esc(q.hint)+'</p>' : '') + '</div>' +
+      '<div class="funnel-options" data-field="'+q.field+'">' + q.options.map(function(o){
+        return '<button type="button" class="funnel-opt" data-value="'+esc(o[0])+'" data-label="'+esc(o[1])+'">'+esc(o[1])+'</button>';
+      }).join('') + '</div>';
+  });
+
+  var fill = document.getElementById('pcFill'), label = document.getElementById('pcLabel'), back = document.getElementById('pcBack');
+  function goTo(n){
+    stage.querySelectorAll('.pc-step').forEach(function(s){ s.classList.remove('active'); });
+    var target = stage.querySelector('.pc-step[data-step="'+n+'"]');
+    if(target) target.classList.add('active');
+    state.step = n;
+    if(fill) fill.style.width = (n >= DONE ? 100 : Math.round(n / CONTACT * 100)) + '%';
+    if(label) label.textContent = n === CONTACT ? 'Letzter Schritt' : (n === CONTACT - 1 ? 'Fast geschafft' : '');
+    if(back) back.hidden = (n === 1 || n === DONE);
+    // nach einem Schritt die Frage oben im Bild halten
+    var top = stage.getBoundingClientRect().top;
+    if(top < 70 || top > window.innerHeight * 0.6) stage.scrollIntoView({behavior: prefersReduced ? 'auto' : 'smooth', block:'start'});
+  }
+  function reset(){
+    state.answers = {};
+    stage.querySelectorAll('.funnel-opt.selected').forEach(function(b){ b.classList.remove('selected'); });
+    var f = document.getElementById('pcContactForm'); if(f) f.reset();
+    var nf = document.getElementById('pcNoteField'), nt = document.getElementById('pcNoteToggle');
+    if(nf) nf.hidden = true;
+    if(nt){ nt.hidden = false; nt.setAttribute('aria-expanded', 'false'); }
+    state.step = 1;
+    stage.querySelectorAll('.pc-step').forEach(function(s){ s.classList.remove('active'); });
+    var first = stage.querySelector('.pc-step[data-step="1"]'); if(first) first.classList.add('active');
+    if(fill) fill.style.width = Math.round(1 / CONTACT * 100) + '%';
+    if(label) label.textContent = '';
+    if(back) back.hidden = true;
+  }
+  reset();
+
+  // Seite aufgerufen (Seitenwechsel über main.js setzt/entfernt "hidden")
+  function onShow(){
+    if(page.hidden) return;
+    api.logVisitEvent('pc_seite');
+    if(state.step === DONE) reset();
+  }
+  new MutationObserver(onShow).observe(page, {attributes:true, attributeFilter:['hidden']});
+  onShow();
+
+  // Fragebogen tatsächlich gesehen (mind. 40 % im Bild)
+  if('IntersectionObserver' in window){
+    var seen = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){ if(en.isIntersecting && !page.hidden){ api.logVisitEvent('pc_gesehen'); seen.disconnect(); } });
+    }, {threshold:0.4});
+    seen.observe(stage);
+  }
+
+  var startBtn = document.getElementById('pcStartBtn');
+  if(startBtn) startBtn.addEventListener('click', function(){
+    var target = document.getElementById('pcFragebogen') || stage;
+    target.scrollIntoView({behavior: prefersReduced ? 'auto' : 'smooth', block:'start'});
+  });
+  // Button in der Leistungen-Karte: nur die Seite wechseln, die Karte nicht zuklappen
+  document.querySelectorAll('.pc-card-link').forEach(function(b){
+    b.addEventListener('click', function(e){ e.stopPropagation(); });
+  });
+
+  stage.addEventListener('click', function(e){
+    var btn = e.target.closest && e.target.closest('.funnel-opt');
+    if(!btn || !stage.contains(btn)) return;
+    var group = btn.closest('.funnel-options');
+    group.querySelectorAll('.funnel-opt').forEach(function(b){ b.classList.remove('selected'); });
+    btn.classList.add('selected');
+    state.answers[group.dataset.field] = {value: btn.dataset.value, label: btn.dataset.label};
+    var q = QUESTIONS.filter(function(x){ return x.field === group.dataset.field; })[0];
+    if(q && q.event) api.logVisitEvent(q.event);
+    var next = state.step + 1;
+    if(prefersReduced) goTo(next); else setTimeout(function(){ goTo(next); }, 320);
+  });
+  if(back) back.addEventListener('click', function(){ if(state.step > 1 && state.step < DONE) goTo(state.step - 1); });
+
+  var noteToggle = document.getElementById('pcNoteToggle');
+  if(noteToggle) noteToggle.addEventListener('click', function(){
+    var nf = document.getElementById('pcNoteField'); if(nf) nf.hidden = false;
+    noteToggle.hidden = true; noteToggle.setAttribute('aria-expanded', 'true');
+    var ta = document.getElementById('pcNote'); if(ta) ta.focus();
+  });
+
+  // Telefon: jede Schreibweise, aber mindestens 8 Ziffern (wie im Erstgespräch-Fragebogen)
+  var phone = document.getElementById('pcPhone');
+  function checkPhone(){
+    if(!phone) return;
+    var digits = phone.value.replace(/\D/g, '').length;
+    phone.setCustomValidity(phone.value.trim() && digits < 8 ? 'Bitte gib deine vollständige Telefonnummer ein.' : '');
+  }
+  if(phone) phone.addEventListener('input', function(){
+    checkPhone();
+    if(phone.value.replace(/\D/g, '').length >= 3) api.logVisitEvent('pc_nummer_start');
+  });
+
+  var form = document.getElementById('pcContactForm');
+  if(form) form.addEventListener('submit', function(e){
+    e.preventDefault();
+    checkPhone();
+    if(!form.checkValidity()){ form.reportValidity(); return; }
+    var first = document.getElementById('pcFirstName').value.trim().replace(/\s+/g, ' ');
+    var email = document.getElementById('pcEmail').value.trim();
+    var tel = phone.value.trim();
+    var note = document.getElementById('pcNote').value.trim();
+    var payload = {
+      source: 'polizzen_check',
+      name: first,
+      vorname: first,
+      email: email,
+      phone: tel,
+      visitorNote: note,
+      answers: JSON.parse(JSON.stringify(state.answers))
+    };
+    api.saveLead(payload).then(function(res){
+      if(!res.ok) return;
+      api.logVisitEvent('pc_abgeschickt');
+      api.notifyNewLead('polizzen');
+      api.trackMeta('Lead', {content_category: 'polizzen_check'});
+      api.sendConfirmationEmail(api.TEMPLATE_FUNNEL, {name: first, email: email, phone: tel, note: note});
+    });
+    goTo(DONE);
+  });
+})();

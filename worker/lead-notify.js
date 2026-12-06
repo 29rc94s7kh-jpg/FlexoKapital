@@ -12,6 +12,7 @@ const ALLOWED_ORIGINS = ['https://www.flexokapital.at', 'https://flexokapital.at
 const MESSAGES = {
   funnel: { title: 'Neuer Lead', body: 'Jemand hat den Erstgespräch-Fragebogen abgeschickt.' },
   kontakt: { title: 'Neue Nachricht', body: 'Jemand hat das Kontaktformular abgeschickt.' },
+  polizzen: { title: 'Neuer Polizzen-Check', body: 'Jemand hat einen Polizzen-Check angefragt.' },
   test: { title: 'Test', body: 'Benachrichtigungen funktionieren auf diesem Gerät.' }
 };
 

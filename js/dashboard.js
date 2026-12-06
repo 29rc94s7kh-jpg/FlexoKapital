@@ -610,9 +610,13 @@
       (last ? '<span class="nm-last">' + escapeHtml(last) + '</span>' : '');
   }
 
-  var ANSWER_FIELD_ORDER = ['kest', 'ziel', 'art', 'einmalbetrag', 'sparrate', 'groessenordnung', 'zeithorizont', 'erfahrung', 'erfahrung_mit', 'alter', 'bestehend', 'entscheidung', 'timing']; // 'bestehend' only on older leads
+  var ANSWER_FIELD_ORDER = ['anliegen', 'vertragsart', 'seit', 'ablauf', 'kest', 'ziel', 'art', 'einmalbetrag', 'sparrate', 'groessenordnung', 'zeithorizont', 'erfahrung', 'erfahrung_mit', 'alter', 'bestehend', 'entscheidung', 'timing']; // 'bestehend' only on older leads
   var ANSWER_LABELS = { kest: 'Ohne KESt?', ziel: 'Ziel', art: 'Art', einmalbetrag: 'Einmalbetrag', sparrate: 'Sparrate', groessenordnung: 'Größenordnung',
-    zeithorizont: 'Zeithorizont', erfahrung: 'Erfahrung', erfahrung_mit: 'Erfahrung mit', alter: 'Alter', bestehend: 'Bestehendes', entscheidung: 'Entscheidung', timing: 'Timing' };
+    zeithorizont: 'Zeithorizont', erfahrung: 'Erfahrung', erfahrung_mit: 'Erfahrung mit', alter: 'Alter', bestehend: 'Bestehendes', entscheidung: 'Entscheidung', timing: 'Timing',
+    anliegen: 'Anliegen', vertragsart: 'Vertragsart', seit: 'Läuft seit', ablauf: 'Läuft aus' };
+  // Polizzen-Check (ab 6.12.2026): eigene Quelle neben Fragebogen und Kontaktformular
+  var SRC_POLIZZEN = 'polizzen_check';
+  function isPolizzen(lead){ return lead.source === SRC_POLIZZEN; }
   function answerText(val){
     if(Array.isArray(val)) return val.map(answerText).filter(Boolean).join(', ');
     if(val && typeof val === 'object') return ('label' in val) ? String(val.label) : '';
@@ -636,7 +640,11 @@
   // rechts Profil (Fragebogen, Nachricht, interne Notiz). Am Handy einspaltig.
   function buildDetailHtml(lead, viewingTrashView, docId){
     var isFunnel = lead.source === 'erstgespraech_funnel';
-    var meta = [isFunnel ? 'Fragebogen' : 'Kontaktformular'];
+    var meta = [isFunnel ? 'Fragebogen' : (isPolizzen(lead) ? 'Polizzen-Check' : 'Kontaktformular')];
+    if(isPolizzen(lead)){
+      var atP = leadAttribution[docId];
+      meta.push(atP ? (atP.ad ? 'Anzeige: ' + atP.ad : (atP.src ? 'Quelle: ' + atP.src : 'ohne Anzeige')) : 'Anzeige unbekannt');
+    }
     if(isFunnel){
       var at = leadAttribution[docId];
       meta.push(at ? (at.ad ? 'Anzeige: ' + at.ad : (at.src ? 'Quelle: ' + at.src : 'ohne Anzeige')) : 'Anzeige unbekannt');
@@ -687,7 +695,7 @@
     }
     var savedRecently = noteSavedAt[docId] && Date.now() - noteSavedAt[docId] < 2500;
     var side = '<aside class="ld-side">' +
-      (answers ? '<section class="ld-card"><div class="label-sm">Fragebogen</div><dl class="ld-answers">' + answers + '</dl></section>' : '') +
+      (answers ? '<section class="ld-card"><div class="label-sm">' + (isPolizzen(lead) ? 'Polizzen-Check' : 'Fragebogen') + '</div><dl class="ld-answers">' + answers + '</dl></section>' : '') +
       (lead.message && !isFunnel ? '<section class="ld-card"><div class="label-sm">Nachricht</div><p class="ld-text">' + escapeHtml(lead.message) + '</p></section>' : '') +
       (lead.visitorNote ? '<section class="ld-card"><div class="label-sm">Notiz vom Interessenten</div><p class="ld-text">' + escapeHtml(lead.visitorNote) + '</p></section>' : '') +
       '<section class="ld-card note-block"><div class="label-sm">Interne Notiz<span class="note-saved' + (savedRecently ? ' show' : '') + '">Gespeichert &check;</span></div>' +
@@ -724,9 +732,10 @@
     if(sourceVal !== 'alle'){
       var isFunnel = lead.source === 'erstgespraech_funnel';
       if(sourceVal === 'erstgespraech_funnel' && !isFunnel) return false;
-      if(sourceVal === 'kontakt' && isFunnel) return false;
+      if(sourceVal === SRC_POLIZZEN && !isPolizzen(lead)) return false;
+      if(sourceVal === 'kontakt' && (isFunnel || isPolizzen(lead))) return false;
       if(sourceVal.indexOf('as:') === 0){
-        var at = isFunnel ? leadAttribution[docId] : null;
+        var at = (isFunnel || isPolizzen(lead)) ? leadAttribution[docId] : null;
         if(!at || adsetOfAd(at.ad) !== sourceVal.slice(3)) return false;
       }
     }
@@ -847,7 +856,7 @@
         })();
       tr.innerHTML =
         '<td>' + formatDate(lead.createdAt) + '</td>' +
-        '<td><span class="badge ' + (isFunnel ? 'funnel' : 'kontakt') + '">' + (isFunnel ? 'Fragebogen' : 'Kontakt') + '</span></td>' +
+        '<td><span class="badge ' + (isFunnel ? 'funnel' : (isPolizzen(lead) ? 'polizzen' : 'kontakt')) + '">' + (isFunnel ? 'Fragebogen' : (isPolizzen(lead) ? 'Polizzen-Check' : 'Kontakt')) + '</span></td>' +
         '<td class="cell-name">' + leadNameHtml(lead) + marks + '</td>' +
         '<td class="cell-mail">' + escapeHtml(lead.email || '–') + '</td>' +
         '<td>' + escapeHtml(lead.phone || '–') + '</td>' +
@@ -1778,10 +1787,10 @@
   var leadAttribution = {};    // leadId -> {ad, src} | null (nicht zuordenbar)
 
   function loadLeadAttribution(){
-    db.collection('funnel_events').where('e', '==', 'abgeschickt').get().then(function(snap){
+    db.collection('funnel_events').where('e', 'in', ['abgeschickt', 'pc_abgeschickt']).get().then(function(snap){
       submitEvents = snap.docs.map(function(doc){
         var d = doc.data();
-        return { t: tsToDate(d.t), ad: d.ad ? normAdName(d.ad) : '', src: d.src || '' };
+        return { t: tsToDate(d.t), ad: d.ad ? normAdName(d.ad) : '', src: d.src || '', e: d.e };
       }).filter(function(e){ return e.t; });
       matchAttribution();
       if(sourceFilter && sourceFilter.value.indexOf('as:') === 0) renderTable(allLeadDocs);
@@ -1800,10 +1809,12 @@
     var pairs = [];
     allLeadDocs.forEach(function(doc){
       var lead = doc.data();
-      if(lead.source !== 'erstgespraech_funnel') return;
+      if(lead.source !== 'erstgespraech_funnel' && !isPolizzen(lead)) return;
+      var wantEvent = isPolizzen(lead) ? 'pc_abgeschickt' : 'abgeschickt';
       var c = tsToDate(lead.createdAt);
       if(!c) return;
       submitEvents.forEach(function(ev, i){
+        if(ev.e !== wantEvent) return;
         var diff = Math.abs(ev.t - c);
         if(diff <= 120000) pairs.push({ id: doc.id, i: i, diff: diff });
       });
@@ -1817,6 +1828,7 @@
   }
   function leadAdKey(doc){
     var lead = doc.data();
+    if(isPolizzen(lead)) return 'polizzen';
     if(lead.source !== 'erstgespraech_funnel') return 'kontakt';
     var a = leadAttribution[doc.id];
     if(!a) return '__unknown';
@@ -1827,7 +1839,7 @@
     var ads = {};
     var adsets = {};
     allLeadDocs.forEach(function(doc){ var k = leadAdKey(doc); if(k.indexOf('ad:') === 0){ ads[k.slice(3)] = 1; var as = adsetOfAd(k.slice(3)); if(as) adsets[as] = 1; } });
-    var html = '<option value="alle">Alle Quellen</option><option value="typ:funnel">Fragebogen</option><option value="typ:kontakt">Kontaktformular</option>';
+    var html = '<option value="alle">Alle Quellen</option><option value="typ:funnel">Fragebogen</option><option value="typ:kontakt">Kontaktformular</option><option value="typ:polizzen">Polizzen-Check</option>';
     html += adsetOptionsHtml(adsets);
     Object.keys(ads).sort().forEach(function(k){ html += '<option value="ad:' + escapeHtml(k).replace(/"/g, '&quot;') + '">Anzeige: ' + escapeHtml(k) + '</option>'; });
     html += '<option value="__none">Fragebogen ohne Anzeige</option><option value="__unknown">Fragebogen, Anzeige unbekannt</option>';
@@ -1838,7 +1850,8 @@
     if(filter === 'alle') return true;
     var lead = doc.data();
     if(filter === 'typ:funnel') return lead.source === 'erstgespraech_funnel';
-    if(filter === 'typ:kontakt') return lead.source !== 'erstgespraech_funnel';
+    if(filter === 'typ:kontakt') return lead.source !== 'erstgespraech_funnel' && !isPolizzen(lead);
+    if(filter === 'typ:polizzen') return isPolizzen(lead);
     if(filter.indexOf('as:') === 0){ var a = leadAttribution[doc.id]; return !!a && adsetOfAd(a.ad) === filter.slice(3); }
     return leadAdKey(doc) === filter;
   }
