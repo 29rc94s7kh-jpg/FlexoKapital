@@ -68,6 +68,25 @@
   }
   if(sourceFilter) sourceFilter.insertAdjacentHTML('beforeend', adsetOptionsHtml());
 
+  // ---- Schalter "Polizzen-Check" in der Leiste (ab 7.12.2026): Lead-Tabelle nur mit diesen Anfragen ----
+  // Aus = alle Leads wie bisher. Gemerkt pro Gerät.
+  var pcSwitchWrap = document.getElementById('pcSwitchWrap');
+  var pcSwitch = document.getElementById('pcSwitch');
+  var pcOnly = false;
+  try{ pcOnly = localStorage.getItem('fk_pc_only') === '1'; }catch(e){}
+  function applyPcOnly(){
+    if(pcSwitch) pcSwitch.checked = pcOnly;
+    document.body.classList.toggle('pc-only', pcOnly);
+    if(sourceFilter){ if(pcOnly) sourceFilter.value = 'alle'; sourceFilter.hidden = pcOnly; }
+  }
+  applyPcOnly();
+  if(pcSwitch) pcSwitch.addEventListener('change', function(){
+    pcOnly = pcSwitch.checked;
+    try{ localStorage.setItem('fk_pc_only', pcOnly ? '1' : '0'); }catch(e){}
+    applyPcOnly();
+    renderTable(allLeadDocs);
+  });
+
   var STATUS_META = {
     '': {label: 'Neu', color: 'var(--muted)', bg: 'rgba(143,160,166,.16)'},
     'kontaktiert': {label: 'Kontaktiert', color: 'var(--accent)', bg: 'var(--accent-soft)'},
@@ -116,6 +135,7 @@
     });
     document.title = VIEWS[currentView] + ' \u00b7 flexo.kapital';
     if(!signedIn) return;
+    if(pcSwitchWrap) pcSwitchWrap.hidden = currentView !== 'leads';
     dashboardContent.hidden = currentView !== 'leads';
     efsView.hidden = currentView !== 'efs';
     document.body.classList.toggle('mode-efs', currentView === 'efs');
@@ -154,6 +174,7 @@
   function setSignedOutLayout(){
     signedIn = false;
     viewNav.hidden = true;
+    if(pcSwitchWrap) pcSwitchWrap.hidden = true;
     document.body.classList.remove('mode-efs');
     efsView.innerHTML = '';
   }
@@ -725,6 +746,7 @@
   }
 
   function matchesFilters(lead, docId){
+    if(pcOnly && lead.source !== SRC_POLIZZEN) return false;
     var statusVal = statusFilter.value;
     if(statusVal !== 'alle' && (lead.status || '') !== statusVal) return false;
 
@@ -830,7 +852,8 @@
     if(viewingTrash){
       emptyState.textContent = deletedDocs.length === 0 ? 'Der Papierkorb ist leer.' : 'Keine gelöschten Leads passen zu diesem Filter.';
     } else {
-      emptyState.textContent = activeDocs.length === 0 ? 'Noch keine Leads eingegangen.' : 'Keine Leads passen zu diesem Filter.';
+      emptyState.textContent = activeDocs.length === 0 ? 'Noch keine Leads eingegangen.'
+        : (pcOnly && !activeDocs.some(function(d){ return d.data().source === SRC_POLIZZEN; }) ? 'Noch keine Anfragen zum Polizzen-Check.' : 'Keine Leads passen zu diesem Filter.');
     }
 
     filtered.forEach(function(doc){
