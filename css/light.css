@@ -84,8 +84,8 @@
 .hs-answer .go{color:#8FE3BC;font-weight:800;transition:transform .2s ease;}
 .hero-search:hover .hs-answer .go{transform:translateX(3px);}
 
-/* ---- KESt-Rechner: helle Karte auf dunklem Grund (Modell mit laufender KESt) ---- */
-.kc-wrap{padding-top:clamp(56px,7vw,96px);padding-bottom:8px;}
+/* ---- KESt-Rechner (Modell mit laufender KESt). Seit 7.12.2026 ein normales helles Band (.band-kest),
+   die Kartenoptik unten wird dort im Block „Einheitliches Seitenraster“ zurückgesetzt. ---- */
 .kest-calc{display:grid;grid-template-columns:1fr 1.05fr;gap:clamp(24px,4vw,56px);align-items:stretch;
   background:var(--surface);border-radius:clamp(20px,2.2vw,28px);padding:clamp(24px,4vw,48px);
   box-shadow:0 40px 90px -40px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.06),0 0 120px -50px rgba(76,126,255,.45);}
@@ -180,7 +180,6 @@
 
 /* ---- „Warum man früh investieren MUSS“: helle Karten, die sich beim normalen Scrollen verändern
    (ersetzt die stehende Zahlen-Szene mit dem Kreis) ---- */
-.kc-wrap + .band-light{margin-top:clamp(56px,7vw,96px);}
 .mx .reasons-grid.rx .num{display:block;}
 .reasons-grid.rx{gap:18px;}
 .reasons-grid.rx .card,.reasons-grid.rx .card:first-child{
@@ -235,3 +234,54 @@
   .rx-op{font-size:17px;}
   .reasons-grid.rx .card-toggle,.reasons-grid.rx .card:first-child .card-toggle{top:20px;right:18px;}
 }
+
+/* ==== Einheitliches Seitenraster (ab 7.12.2026) ====
+   Gilt für alle Inhaltsseiten mit section.page.flow (Start, Warum, Leistungen, Polizzen-Check, Über mich, Kontakt):
+   1. Oben steht der Seitenkopf auf Dunkel (Hero bzw. .page-head).
+   2. Inhalte stehen in hellen Bändern (.band-light): alle gleich breit, gleich gerundet, gleicher Innenabstand.
+      Jedes Band beginnt mit blauem Kleintitel + Überschrift, außer es führt direkt den Seitenkopf fort.
+   3. Ablauf-Schritte und blaue Abschluss-Box stehen auf Dunkel.
+   4. Zwischen allen Blöcken derselbe Abstand (--flow-gap).
+   Erstgespräch (#page-erstgespraech), Impressum und Datenschutz sind bewusst nicht betroffen.
+   Rückgängig: Backup backups/flaechen_einheitlich_* zurückspielen. */
+section.page.flow{
+  --flow-gap:clamp(48px,6vw,80px);
+  --head-top:clamp(64px,9vw,128px);
+  padding:0 0 var(--flow-gap);
+}
+section.page.flow > *{margin-top:0;margin-bottom:0;}
+section.page.flow > * + *{margin-top:var(--flow-gap);}
+section.page.flow > .wrap{padding-top:0;padding-bottom:0;}
+section.page.flow > :first-child{padding-top:var(--head-top);}
+/* Hero: etwas Luft unten behalten (Schatten der Suchleiste), dafür der nächste Abstand kleiner */
+section.page.flow > .hero{padding-bottom:24px;}
+section.page.flow > .hero + *{margin-top:calc(var(--flow-gap) - 24px);}
+/* Seitenkopf ohne Hero (Warum, Leistungen, Über mich, Kontakt) */
+section.page.flow > .page-head > :last-child{margin-bottom:0;}
+section.page.flow .section-head p{font-size:16.5px;}
+section.page.flow .card p{font-size:15px;}
+
+/* Bänder innen: nichts klebt am Rand, gleicher Kopf, gleiche Kartenabstände */
+.band-light{--success:#1F9A5E;}
+.band-light > .wrap > :first-child{margin-top:0;}
+.band-light > .wrap:last-child > :last-child{margin-bottom:0;}
+.band-light > .band-more{padding-top:clamp(32px,4vw,48px);}
+
+/* KESt-Rechner als normales Band: keine eigene Karte mehr, Ergebnis als Karte wie die übrigen */
+.band-kest .kest-calc{background:none;border-radius:0;padding:0;box-shadow:none;}
+.band-kest .kc-copy .eyebrow{margin-bottom:12px;}
+.band-kest .kest-calc h2{font-size:clamp(26px,3.4vw,36px);line-height:1.16;letter-spacing:normal;}
+.band-kest .kest-calc .kc-copy > p{font-size:16.5px;}
+.band-kest .kc-result{background:var(--surface);border:1px solid var(--border);border-radius:18px;
+  box-shadow:0 1px 2px rgba(14,21,28,.04),0 14px 30px -22px rgba(20,40,80,.25);}
+.band-kest .seg.kc-seg,.band-kest .kc-chips button{background:var(--surface);}
+.band-kest .kc-chips button.on{background:var(--accent);}
+.band-kest input[type=range]{background:linear-gradient(90deg,var(--accent) var(--p,10%),#C2CCD9 var(--p,10%));}
+
+/* Kontakt im Band: Formular wie die Fragebögen (weiße Felder), Kartenabstand wie überall */
+.band-light .contact-grid{gap:18px;}
+.band-light .contact-card{box-shadow:0 1px 2px rgba(14,21,28,.04),0 14px 30px -22px rgba(20,40,80,.25);}
+.band-light .field input,.band-light .field textarea{background:#FFFFFF;border-color:var(--border-strong);}
+
+/* Polizzen-Check-Fragebogen: kein leerer Streifen unter den Antworten */
+.pc-band .funnel-nav{padding-bottom:0;}
