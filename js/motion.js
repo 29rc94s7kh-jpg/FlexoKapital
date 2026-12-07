@@ -128,7 +128,8 @@
   // ---- Karten kippen beim Darüberfahren (nur mit Maus) ----
   if(finePointer){
     document.querySelectorAll('.card').forEach(function(card){
-      if(card.closest('.reasons-grid')) return;
+      // nicht aufklappbare Karten (z. B. Polizzen-Check „Behalten/Anpassen/Neu anlegen“) bewegen sich bewusst nicht
+      if(card.closest('.reasons-grid') || !card.classList.contains('expandable')) return;
       card.addEventListener('pointermove', function(e){
         // offene Karten nicht kippen, das wirkt bei viel Text unruhig
         if(card.classList.contains('is-open')){ card.classList.remove('mx-tilting'); return; }

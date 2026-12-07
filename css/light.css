@@ -453,3 +453,46 @@ body:not(.funnel-active) .mobile-menu button[aria-current="page"]::after{
   background:var(--accent);box-shadow:0 0 10px var(--accent);
 }
 body:not(.funnel-active) .mobile-menu .cta-btn{margin:10px 0 0!important;min-height:52px;}
+
+/* ==== Aufklappbare Karten als klickbar erkennbar (ab 7.12.2026, Zeile wird in js/card-toggle.js eingefügt) ====
+   - unten „Mehr erfahren +“ (offen: „Weniger anzeigen ×“), das Plus sitzt nicht mehr oben rechts
+   - zugeklappt eine kurze Vorschau des versteckten Inhalts, die nach unten verblasst (--peek)
+   - Vorschau und Zeile stehen unten, damit sie in einer Kartenreihe auf gleicher Höhe liegen
+   - beim Drüberfahren: blauer Rand, Plus wird blau gefüllt; am Handy gibt die Karte beim Antippen kurz nach
+   - nicht aufklappbare Karten bewegen sich nicht und reagieren nicht aufs Drüberfahren
+   Rückgängig: Backup backups/karten_klickbar_* zurückspielen. */
+.card.has-more{display:flex;flex-direction:column;--peek:52px;padding-right:24px;}
+.reasons-grid.rx .card.has-more,.reasons-grid.rx .card.has-more:first-child{padding-right:24px;}
+@media (max-width:900px){
+  .reasons-grid .card.has-more{padding-right:0;}
+  .reasons-grid.rx .card.has-more,.reasons-grid.rx .card.has-more:first-child{padding-right:20px;}
+}
+.card.has-more .card-detail,.card.has-more.is-open .card-detail{height:var(--peek);margin-top:auto;}
+.card.has-more .card-detail-inner{margin-top:14px;}
+.card.has-more:not(.is-open) .card-detail{
+  -webkit-mask-image:linear-gradient(180deg,#000 30%,transparent 100%);mask-image:linear-gradient(180deg,#000 30%,transparent 100%);
+}
+.card.has-more:not(.is-open) .card-detail-inner > :first-child{opacity:.9;transform:none;}
+.card-more{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:4px;}
+.card-more .cm-label{font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;font-weight:700;color:var(--accent);}
+.card-more .cm-close,.card.is-open .card-more .cm-open{display:none;}
+.card.is-open .card-more .cm-close{display:inline;}
+.card-more .card-toggle,
+.reasons-grid .card-more .card-toggle,.reasons-grid.rx .card-more .card-toggle,.reasons-grid.rx .card:first-child .card-more .card-toggle{
+  position:static;flex:none;width:30px;height:30px;
+}
+.card.has-more:hover .card-toggle{background:var(--accent);border-color:var(--accent);color:#fff;}
+.card.has-more.is-open:hover .card-toggle{background:var(--accent-soft);color:var(--accent);}
+.card.has-more:hover{border-color:color-mix(in srgb,var(--accent) 38%,transparent);}
+.card.has-more:focus-visible .card-toggle{background:var(--accent);border-color:var(--accent);color:#fff;}
+@media (hover:none){
+  .card.has-more{-webkit-tap-highlight-color:transparent;}
+  .card.has-more:active{transform:scale(.985);transition:transform .12s ease;}
+}
+/* „Warum man früh investieren“: Anheben beim Drüberfahren sofort statt träge (Einblend-Übergang dauert 1,15s) */
+.mx .reasons-grid.rx .card.in:hover{transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease,opacity .9s ease,filter .9s ease;}
+/* Polizzen-Check-Karte bei Leistungen: Button sichtbar, nicht erst nach dem Aufklappen */
+.card.has-more .pc-card-link{align-self:flex-start;margin-top:16px;}
+/* nicht aufklappbare Karten: ruhig */
+.card:not(.expandable):hover{transform:none;border-color:var(--border);}
+.band-light .card:not(.expandable):hover{box-shadow:0 1px 2px rgba(14,21,28,.04),0 14px 30px -22px rgba(20,40,80,.25);}

@@ -2,6 +2,8 @@
 // - Höhe wird weich animiert (von 0 auf die echte Inhaltshöhe und zurück)
 // - Nachbarkarten in derselben Zeile behalten während des Auf- und Zuklappens exakt ihre Höhe,
 //   damit nichts springt; erst wenn in der Zeile keine Karte mehr offen ist, werden sie wieder freigegeben.
+// - Ab 7.12.2026: unten in jeder Karte die Zeile „Mehr erfahren +“ (das Plus wandert von oben rechts dorthin),
+//   und zugeklappt bleibt eine kurze, nach unten verblassende Vorschau des Inhalts sichtbar (Höhe: CSS --peek).
 (function(){
   var DURATION = 560;
   var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -9,6 +11,22 @@
   grids.forEach(function(grid){
     var cards = Array.prototype.slice.call(grid.querySelectorAll('.card.expandable'));
     if (!cards.length) return;
+    cards.forEach(function(card){
+      if (card.querySelector('.card-more')) return;
+      var row = document.createElement('div');
+      row.className = 'card-more';
+      row.setAttribute('aria-hidden', 'true');
+      row.innerHTML = '<span class="cm-label"><span class="cm-open">Mehr erfahren</span><span class="cm-close">Weniger anzeigen</span></span>';
+      var toggle = card.querySelector('.card-toggle');
+      if (toggle) row.appendChild(toggle);
+      card.appendChild(row);
+      card.classList.add('has-more');
+    });
+    // Höhe der Vorschau im zugeklappten Zustand (0, wenn keine gesetzt ist)
+    function peekOf(card){
+      var v = parseFloat(getComputedStyle(card).getPropertyValue('--peek'));
+      return isNaN(v) ? 0 : v;
+    }
     function columnCount(){
       var cols = getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean);
       return cols.length || 1;
@@ -61,7 +79,7 @@
         detail.style.height = detail.getBoundingClientRect().height + 'px';
         void detail.offsetHeight;
         card.classList.remove('is-open');
-        detail.style.height = '0px';
+        detail.style.height = peekOf(card) + 'px';
         if (reduced){ releaseRow(i); return; }
         detail._mxTimer = setTimeout(function(){ if (!card.classList.contains('is-open')) releaseRow(i); }, DURATION + 40);
       }
