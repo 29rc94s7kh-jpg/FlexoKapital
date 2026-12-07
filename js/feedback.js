@@ -20,7 +20,7 @@
 
   // ---- kurze Meldung unten (z. B. „E-Mail-Adresse kopiert“) ----
   var toastEl = null, toastTimer = null;
-  function toast(msg){
+  function toast(msg, ms){
     if(!toastEl){
       toastEl = document.createElement('div');
       toastEl.className = 'fb-toast';
@@ -32,7 +32,7 @@
     toastEl.appendChild(document.createTextNode(msg));
     toastEl.classList.remove('on'); void toastEl.offsetWidth; toastEl.classList.add('on');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function(){ toastEl.classList.remove('on'); }, 2200);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove('on'); }, ms || 2200);
   }
 
   // ---- 2a. Button-Zustände ----
@@ -48,6 +48,38 @@
     btn.classList.add('is-' + state);
   }
   window.flexoFeedback = { buttonState: buttonState, toast: toast };
+
+  // ---- 2b. Erstgespräch: kurze Bestätigung „Guter erster Schritt“ (ab 7.12.2026) ----
+  // Nur beim ersten Ankommen im Fragebogen (pro Browser einmal, gemerkt in localStorage), nur auf Frage 1,
+  // erst wenn kein Cookie-Fenster mehr darüber liegt. Kommt unten rein, bleibt ca. 1,8 s, geht wieder.
+  (function(){
+    var KEY = 'flexo_erstgespraech_begruesst';
+    var done = false, timer = null;
+    try { done = localStorage.getItem(KEY) === '1'; } catch(e) {}
+    if(done) return;
+    function cookieOpen(){ var c = document.getElementById('cookie-banner'); return !!(c && !c.hidden && c.classList.contains('is-modal')); }
+    function onFirstQuestion(){ var s = document.querySelector('#funnelStage .funnel-step.active'); return !!(s && s.getAttribute('data-step') === '1'); }
+    function ready(){ return document.body.classList.contains('funnel-active') && !cookieOpen() && onFirstQuestion(); }
+    var mo = new MutationObserver(check);
+    function check(){
+      if(done) return;
+      clearTimeout(timer);
+      if(!ready()) return;
+      timer = setTimeout(function(){
+        if(done || !ready()) return;
+        done = true;
+        try { localStorage.setItem(KEY, '1'); } catch(e) {}
+        mo.disconnect();
+        toast('Guter erster Schritt', 1800);
+      }, 600);
+    }
+    mo.observe(document.body, {attributes:true, attributeFilter:['class']});
+    var cb = document.getElementById('cookie-banner');
+    if(cb) mo.observe(cb, {attributes:true, attributeFilter:['hidden', 'class']});
+    var stage = document.getElementById('funnelStage');
+    if(stage) mo.observe(stage, {attributes:true, subtree:true, attributeFilter:['class']});
+    check();
+  })();
 
   // ---- 2b. Formulare: Fehler direkt am Feld statt Browser-Blase ----
   function fieldOf(input){ return input.closest && input.closest('.field'); }
@@ -95,7 +127,8 @@
     if(f.classList.contains('is-invalid') && ok) clearError(input);
     f.classList.toggle('is-valid', ok && input.value.trim() !== '' && (input.type === 'email' || input.type === 'tel'));
   }
-  ['contactMsgForm', 'pcContactForm'].forEach(function(id){
+  // Ab 7.12.2026 auch der Kontaktschritt im Erstgespräch (funnelContactForm), gleich wie der Polizzen-Check
+  ['contactMsgForm', 'pcContactForm', 'funnelContactForm'].forEach(function(id){
     var form = document.getElementById(id);
     if(!form) return;
     form.addEventListener('invalid', function(e){

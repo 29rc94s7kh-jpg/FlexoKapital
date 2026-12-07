@@ -231,8 +231,8 @@
   // Die Erfahrungsfrage (6) kommt bewusst zuletzt: wer so weit ist, bricht dort kaum noch ab.
   var funnelQuestions = [
     {field:'kest', q:'Willst du deine Fondsgewinne ohne KESt?', options:[
-      ['ja','Ja, klar'],
-      ['wie','Erst mal wissen, wie das geht']
+      ['ja','Ja, klar','daumen'],
+      ['wie','Erst mal wissen, wie das geht','birne']
     ]},
     {field:'alter', q:'Wie alt bist du?', options:[
       ['u30','unter 30'],
@@ -241,26 +241,25 @@
       ['50+','ab 50']
     ]},
     {field:'zeithorizont', q:'Wie lange kannst du das Geld liegen lassen?', options:[
-      ['kurz','unter 15 Jahre'],
-      ['mittel','15–20 Jahre'],
-      ['lang','20–25 Jahre'],
-      ['sehr_lang','mehr als 25 Jahre']
+      ['kurz','unter 15 Jahre','spross'],
+      ['mittel','15–20 Jahre','baum1'],
+      ['lang','20–25 Jahre','baum2'],
+      ['sehr_lang','mehr als 25 Jahre','baum3']
     ]},
     {field:'art', q:'Wie möchtest du investieren?', options:[
-      ['einmalig','Einmalbetrag'],
-      ['monatlich','Monatlich per Sparplan'],
-      ['beides','Beides — Einmalbetrag & monatlich'],
-      ['unsicher','Weiß ich noch nicht']
+      ['einmalig','Einmalbetrag','muenzen'],
+      ['monatlich','Monatlich per Sparplan','kalender'],
+      ['beides','Beides — Einmalbetrag & monatlich','ebenen'],
+      ['unsicher','Weiß ich noch nicht','frage']
     ]},
     {field:'groessenordnung', q:'In welcher Größenordnung denkst du?', options:[]}, // dynamisch, siehe renderStep3()
     // Mehrfachauswahl; "Noch nichts davon" schließt die anderen Antworten aus (siehe Klick-Handler)
     {field:'erfahrung_mit', q:'Womit hast du schon Erfahrung?', multi:true, options:[
-      ['etf','ETFs / Fonds'],
-      ['aktien','Einzelaktien'],
-      ['flv','Fondsgebundene Lebensversicherung'],
-      ['krypto','Krypto'],
-      ['anderes','Anderes (z. B. Anleihen, Gold, Bausparer)'],
-      ['keine','Noch nichts davon']
+      // Ab 7.12.2026 (Raphael): ETFs/Fonds + Einzelaktien zu „Depot“ zusammengefasst, ETF-Sparplan statt FLV, Krypto raus
+      ['depot','Depot mit Fonds, ETFs oder Aktien','torte'],
+      ['sparplan','ETF-Sparplan','kurve'],
+      ['anderes','Anderes (z. B. Anleihen, Gold, Bausparer)','bank'],
+      ['keine','Noch nichts davon','fahne']
     ]}
   ];
   var funnelState = {step:1, answers:{}};
@@ -349,14 +348,38 @@
     if(nextBtn) nextBtn.disabled = sel.length === 0;
   }
 
+  // Symbole in den Antworten (ab 7.12.2026): nur wo sie etwas zeigen (Art, Dauer, Erfahrung), nicht bei Alter und Betrag.
+  // Schlüssel = drittes Feld in den Antworten oben. Vorher: backups/icons_bestaetigung_*
+  var FUNNEL_ICON_PATHS = {
+    daumen:'<path d="M7 10v11H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h3z"/><path d="M7 10l4-7a2.5 2.5 0 0 1 3 2.5V9h5a2 2 0 0 1 2 2.3l-1.2 7.5A2 2 0 0 1 17.8 21H7"/>',
+    birne:'<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+    spross:'<path d="M12 21v-9"/><path d="M12 12C12 8 9.5 5.5 5 5.5c0 4.2 2.8 6.5 7 6.5z"/><path d="M12 10c0-3.2 2.2-5.5 6.5-5.5 0 3.3-2.3 5.5-6.5 5.5z"/>',
+    baum1:'<path d="M8.5 15a4 4 0 0 1-.6-7.95A4.5 4.5 0 0 1 16.4 7a4 4 0 0 1-.9 8z"/><path d="M12 15v6M12 18l-2-1.5"/>',
+    baum2:'<path d="M12 2.5 6.5 10h3L6 15.5h12L14.5 10h3z"/><path d="M12 15.5V21"/>',
+    baum3:'<path d="M5.5 15a3 3 0 0 1-.4-5.95A3.4 3.4 0 0 1 11.3 9a3 3 0 0 1-.8 6z"/><path d="M8 15v6"/><path d="M16.5 3.5 12.8 9h2.4L12 14h9l-3.2-5h2.4z"/><path d="M16.5 14v7"/>',
+    muenzen:'<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/>',
+    kalender:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    ebenen:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+    frage:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.8 1c0 1.7-2.3 2.2-2.3 3.5M12 17h.01"/>',
+    torte:'<path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.4A9 9 0 0 1 20.6 9H15z"/>',
+    kurve:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+    bank:'<path d="M3 10h18L12 4z"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/>',
+    fahne:'<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>'
+  };
+  function funnelOptButton(opt){
+    var ico = opt[2] && FUNNEL_ICON_PATHS[opt[2]];
+    if(!ico) return '<button type="button" class="funnel-opt" data-value="'+opt[0]+'" data-label="'+opt[1]+'">'+opt[1]+'</button>';
+    return '<button type="button" class="funnel-opt has-ico" data-value="'+opt[0]+'" data-label="'+opt[1]+'">' +
+      '<span class="funnel-opt-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+ico+'</svg></span>' +
+      '<span class="funnel-opt-text">'+opt[1]+'</span></button>';
+  }
+
   function renderFunnelQuestions(){
     funnelQuestions.forEach(function(q, i){
       if(q.field === 'groessenordnung') return; // dynamisch, siehe renderStep3()
       var stepEl = document.querySelector('.funnel-step[data-step="'+(i+1)+'"]');
       if(!stepEl) return;
-      var optsHtml = q.options.map(function(opt){
-        return '<button type="button" class="funnel-opt" data-value="'+opt[0]+'" data-label="'+opt[1]+'">'+opt[1]+'</button>';
-      }).join('');
+      var optsHtml = q.options.map(funnelOptButton).join('');
       var isMulti = !!q.multi;
       stepEl.innerHTML =
         '<div class="funnel-q"><h2>'+q.q+'</h2>' +
@@ -477,10 +500,8 @@
   };
   // Erfahrung: die erste passende Antwort gewinnt (Reihenfolge = Priorität)
   var FUNNEL_RESULT_ERFAHRUNG = [
-    ['etf', 'ETFs kennst du schon – der Unterschied liegt in der Steuer'],
-    ['flv', 'Das Grundprinzip kennst du schon'],
-    ['aktien', 'Erfahrung mit Aktien hast du schon'],
-    ['krypto', 'Investieren ist für dich nichts Neues'],
+    ['sparplan', 'Einen Sparplan kennst du schon – der Unterschied liegt in der Steuer'],
+    ['depot', 'Fonds und ETFs kennst du schon – der Unterschied liegt in der Steuer'],
     ['anderes', 'Erfahrung mit Geldanlage hast du schon']
   ];
   function renderFunnelResult(){
@@ -653,6 +674,21 @@
     funnelPhoneInput.setCustomValidity(funnelPhoneInput.value.trim() && digits < 8 ? 'Bitte gib deine vollständige Telefonnummer ein.' : '');
   }
   if(funnelPhoneInput) funnelPhoneInput.addEventListener('input', checkFunnelPhone);
+  // Ab 7.12.2026 wie im Polizzen-Check (js/polizzen.js, cleanPhone): Nummer einheitlich speichern,
+  // z. B. „0660/123 45 67“ -> „+43 660 1234567“. Unbekannte Formate bleiben, wie eingegeben (nur doppelte Leerzeichen raus).
+  function cleanFunnelPhone(raw){
+    var s = String(raw || '').trim(), p = s.replace(/[^\d+]/g, '');
+    if(p.indexOf('00') === 0) p = '+' + p.slice(2);
+    else if(p.charAt(0) === '0') p = '+43' + p.slice(1);
+    else if(p.charAt(0) !== '+' && /^43\d{8,}$/.test(p)) p = '+' + p;
+    if(p.charAt(0) !== '+' || p.length < 9) return s.replace(/\s+/g, ' ');
+    var d = p.slice(1);
+    if(d.indexOf('43') === 0){
+      var rest = d.slice(2);
+      return /^6\d{2}/.test(rest) ? '+43 ' + rest.slice(0, 3) + ' ' + rest.slice(3) : '+43 ' + rest;
+    }
+    return '+' + d;
+  }
   // "Nummer angefangen": ab 3 Ziffern (auch bei Autofill), je Besuch nur einmal
   function trackFunnelPhoneStart(){
     if(!funnelPhoneInput || funnelPhoneInput.value.replace(/\D/g, '').length < 3) return;
@@ -685,8 +721,8 @@
       var funnelFirst = funnelFullName.split(' ')[0] || '';
       var funnelLast = funnelFullName.split(' ').slice(1).join(' ');
       funnelState.answers._name = funnelFullName;
-      funnelState.answers._email = document.getElementById('funnelEmail').value.trim();
-      funnelState.answers._phone = document.getElementById('funnelPhone').value.trim();
+      funnelState.answers._email = document.getElementById('funnelEmail').value.trim().toLowerCase();
+      funnelState.answers._phone = cleanFunnelPhone(document.getElementById('funnelPhone').value);
       var funnelVisitorNote = document.getElementById('funnelNote').value.trim();
       var leadPayload = {
         source: 'erstgespraech_funnel',
@@ -700,6 +736,17 @@
         answers: JSON.parse(JSON.stringify(funnelState.answers)),
         resultShown: funnelResultKind
       };
+      // Rückmeldung wie im Polizzen-Check (ab 7.12.2026): Button lädt, zeigt kurz „Gesendet“, dann Danke-Schritt.
+      // Spätestens nach 1,5 s geht es weiter, auch wenn das Speichern noch läuft oder scheitert (nie blockieren).
+      var fb = window.flexoFeedback, funnelSubmitBtn = funnelContactForm.querySelector('button[type="submit"]'), funnelFinished = false;
+      function funnelFinish(){
+        if(funnelFinished) return;
+        funnelFinished = true;
+        if(!fb || !funnelSubmitBtn){ funnelGoTo(funnelTotal); return; }
+        fb.buttonState(funnelSubmitBtn, 'success', 'Gesendet');
+        setTimeout(function(){ funnelGoTo(funnelTotal); fb.buttonState(funnelSubmitBtn, null); funnelSubmitBtn.disabled = false; }, prefersReduced ? 0 : 650);
+      }
+      if(fb && funnelSubmitBtn){ funnelSubmitBtn.disabled = true; fb.buttonState(funnelSubmitBtn, 'loading'); }
       saveLead(leadPayload).then(function(res){
         if(res.ok){
           logVisitEvent('abgeschickt');
@@ -713,8 +760,9 @@
             note: funnelVisitorNote
           });
         }
-      });
-      funnelGoTo(funnelTotal);
+        funnelFinish();
+      }, funnelFinish);
+      setTimeout(funnelFinish, 1500);
     });
   }
   var contactMsgForm = document.getElementById('contactMsgForm');

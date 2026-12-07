@@ -791,3 +791,34 @@
   .cookie-bar.is-modal .cookie-bar-actions .cookie-btn-accept{background:#2F63EE;color:#fff;border:0;box-shadow:0 10px 24px -12px #2F63EE;}
   @keyframes cookieFade{from{opacity:0;}to{opacity:1;}}
   @media (prefers-reduced-motion:reduce){ .cookie-bar.is-modal{animation:none;} }
+
+/* ============================================================
+   Erstgespräch: Symbole in den Antworten + Bestätigung beim ersten Ankommen (ab 7.12.2026)
+   Symbole schlicht in Blau links, Text füllt den Rest, Auswahlpunkt bleibt rechts.
+   Meldung unten als helle Glas-Variante von .fb-toast (js/feedback.js). Vorher: backups/icons_bestaetigung_*
+   ============================================================ */
+.funnel-opt.has-ico{justify-content:flex-start;gap:13px;}
+.funnel-opt-ico{display:flex;flex:none;color:#2F63EE;}
+.funnel-opt-ico svg{width:20px;height:20px;}
+.funnel-opt.has-ico .funnel-opt-text{flex:1;min-width:0;}
+body.funnel-active .fb-toast{color:#121B24;font-size:14px;font-weight:700;padding:7px 16px 7px 7px;border-radius:var(--r-m,18px);
+  bottom:calc(28px + env(safe-area-inset-bottom));
+  background:rgba(255,255,255,.9);border:1px solid rgba(255,255,255,.95);
+  box-shadow:inset 0 1px 0 #fff,0 14px 32px -16px rgba(10,30,70,.4);}
+body.funnel-active .fb-toast-ico{width:24px;height:24px;}
+
+/* ============================================================
+   Erstgespräch-Kontaktschritt: gleiche Rückmeldung wie im Polizzen-Check (ab 7.12.2026)
+   Fehler erst beim Abschicken direkt am Feld (statt Browser-Blase), grünes Häkchen, sobald Telefon/E-Mail passt.
+   Logik: js/feedback.js (funnelContactForm), Button lädt/„Gesendet“: js/main.js. Vorher: backups/funnel_formular_wie_pc_*
+   ============================================================ */
+body.funnel-active .funnel-contact-step .field{position:relative;}
+body.funnel-active .funnel-contact-step .field.is-valid input{padding-right:44px;}
+body.funnel-active .funnel-contact-step .field.is-valid::after{
+  content:"";position:absolute;right:14px;bottom:17px;width:18px;height:18px;border-radius:50%;pointer-events:none;
+  background:#1F9A5E url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/11px no-repeat;
+  animation:fbCheckIn .28s cubic-bezier(.2,.8,.2,1) both;}
+body.funnel-active .funnel-contact-step .field.is-invalid input,
+body.funnel-active .funnel-contact-step .field.is-invalid textarea{border-color:#A3372A;box-shadow:0 0 0 4px rgba(163,55,42,.12);}
+body.funnel-active .funnel-contact-step .field .field-error{color:#A3372A;}
+@media (prefers-reduced-motion:reduce){ body.funnel-active .funnel-contact-step .field.is-valid::after{animation:none;} }
