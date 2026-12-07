@@ -84,7 +84,7 @@
 .hs-answer .go{color:#8FE3BC;font-weight:800;transition:transform .2s ease;}
 .hero-search:hover .hs-answer .go{transform:translateX(3px);}
 
-/* ---- KESt-Rechner (Modell mit laufender KESt). Seit 7.12.2026 ein normales helles Band (.band-kest),
+/* ---- KESt-Rechner (Modell mit laufender KESt). Seit 7.12.2026 Teil der hellen Fläche (Abschnitt .kc-section),
    die Kartenoptik unten wird dort im Block „Einheitliches Seitenraster“ zurückgesetzt. ---- */
 .kest-calc{display:grid;grid-template-columns:1fr 1.05fr;gap:clamp(24px,4vw,56px);align-items:stretch;
   background:var(--surface);border-radius:clamp(20px,2.2vw,28px);padding:clamp(24px,4vw,48px);
@@ -267,16 +267,16 @@ section.page.flow .card p{font-size:15px;}
 .band-light > .wrap:last-child > :last-child{margin-bottom:0;}
 .band-light > .band-more{padding-top:clamp(32px,4vw,48px);}
 
-/* KESt-Rechner als normales Band: keine eigene Karte mehr, Ergebnis als Karte wie die übrigen */
-.band-kest .kest-calc{background:none;border-radius:0;padding:0;box-shadow:none;}
-.band-kest .kc-copy .eyebrow{margin-bottom:12px;}
-.band-kest .kest-calc h2{font-size:clamp(26px,3.4vw,36px);line-height:1.16;letter-spacing:normal;}
-.band-kest .kest-calc .kc-copy > p{font-size:16.5px;}
-.band-kest .kc-result{background:var(--surface);border:1px solid var(--border);border-radius:18px;
+/* KESt-Rechner in der hellen Fläche: keine eigene Karte mehr, Ergebnis als Karte wie die übrigen */
+.kc-section .kest-calc{background:none;border-radius:0;padding:0;box-shadow:none;}
+.kc-section .kc-copy .eyebrow{margin-bottom:12px;}
+.kc-section .kest-calc h2{font-size:clamp(26px,3.4vw,36px);line-height:1.16;letter-spacing:normal;}
+.kc-section .kest-calc .kc-copy > p{font-size:16.5px;}
+.kc-section .kc-result{background:var(--surface);border:1px solid var(--border);border-radius:18px;
   box-shadow:0 1px 2px rgba(14,21,28,.04),0 14px 30px -22px rgba(20,40,80,.25);}
-.band-kest .seg.kc-seg,.band-kest .kc-chips button{background:var(--surface);}
-.band-kest .kc-chips button.on{background:var(--accent);}
-.band-kest input[type=range]{background:linear-gradient(90deg,var(--accent) var(--p,10%),#C2CCD9 var(--p,10%));}
+.kc-section .seg.kc-seg,.kc-section .kc-chips button{background:var(--surface);}
+.kc-section .kc-chips button.on{background:var(--accent);}
+.kc-section input[type=range]{background:linear-gradient(90deg,var(--accent) var(--p,10%),#C2CCD9 var(--p,10%));}
 
 /* Kontakt im Band: Formular wie die Fragebögen (weiße Felder), Kartenabstand wie überall */
 .band-light .contact-grid{gap:18px;}
@@ -285,3 +285,171 @@ section.page.flow .card p{font-size:15px;}
 
 /* Polizzen-Check-Fragebogen: kein leerer Streifen unter den Antworten */
 .pc-band .funnel-nav{padding-bottom:0;}
+
+/* ==== Weichere helle Flächen + Glas-Navigation (ab 7.12.2026) ====
+   - Startseite: die drei hellen Flächen sind eine (Abschnitte .band-section im selben Band).
+   - Kante weicher: Fläche beginnt oben dunkler/blauer und endet unten wieder etwas dunkler,
+     dazu ein blauer Lichtschein rund um die Fläche und eine feine helle Oberkante.
+   - Fläche fährt beim Reinscrollen von leicht verkleinert auf volle Größe auf (js/flow.js, nicht bei
+     „Bewegung reduzieren“).
+   - Am Handy mehr Rand um die Fläche, Inhalt bleibt gleich breit.
+   - Navigation als schwebende Glas-Leiste, die über hellen Flächen hell wird (js/flow.js setzt header.on-light).
+   Erstgespräch-Fragebogen (body.funnel-active) bleibt unverändert.
+   Rückgängig: Backup backups/flaechen_weich_glas_* zurückspielen. */
+.band-light{
+  background:linear-gradient(180deg,#B8C6DA 0px,#CCD7E5 180px,#DAE2EC 440px,#DDE4ED calc(100% - 360px),#D4DDE8 calc(100% - 150px),#C5D1E0 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 0 0 1px rgba(255,255,255,.05),
+    0 -36px 110px -34px rgba(76,126,255,.5),0 40px 110px -44px rgba(76,126,255,.3);
+  margin-left:clamp(14px,1.4vw,18px);margin-right:clamp(14px,1.4vw,18px);
+}
+section.page.flow .band-light{transform-origin:50% 0;}
+.band-light > .band-section{padding-top:clamp(88px,10vw,136px);}
+@media (max-width:680px){
+  .band-light > .wrap{padding-left:18px;padding-right:18px;}
+}
+
+/* Glas-Navigation: die Leiste selbst ist ein Pseudo-Element, damit sie beim Scrollen zur schwebenden
+   Glas-Leiste werden kann, ohne dass sich die Höhe der Kopfzeile ändert. */
+body:not(.funnel-active) header{
+  background:transparent;border-bottom-color:transparent;box-shadow:none;
+  -webkit-backdrop-filter:none;backdrop-filter:none;transition:color .35s ease;
+}
+body:not(.funnel-active) header::before{
+  content:"";position:absolute;z-index:-1;top:0;left:0;right:0;bottom:0;border-radius:0;
+  border:1px solid transparent;
+  background:linear-gradient(180deg,rgba(18,24,31,.74),rgba(12,17,22,.64));
+  -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);
+  box-shadow:inset 0 -1px 0 rgba(255,255,255,.06);
+  transition:top .45s cubic-bezier(.16,.8,.24,1),left .45s cubic-bezier(.16,.8,.24,1),right .45s cubic-bezier(.16,.8,.24,1),
+    border-radius .45s cubic-bezier(.16,.8,.24,1),background .35s ease,box-shadow .35s ease,border-color .35s ease;
+}
+body:not(.funnel-active) header.scrolled::before{
+  top:8px;left:max(10px,calc((100% - 1320px) / 2 + 10px));right:max(10px,calc((100% - 1320px) / 2 + 10px));
+  border-radius:18px;border-color:rgba(255,255,255,.10);
+  background:linear-gradient(180deg,rgba(34,43,56,.56),rgba(14,19,26,.48));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(255,255,255,.04),0 18px 40px -18px rgba(0,0,0,.7);
+}
+body:not(.funnel-active) header.scrolled .nav-row{padding-top:15px;padding-bottom:7px;}
+/* über einer hellen Fläche: helles Glas, dunkle Schrift */
+body:not(.funnel-active) header.on-light{
+  color:#121B24;--text:#121B24;--text-dim:#3B4852;--muted:#5B6972;
+  --surface-2:rgba(14,21,28,.07);--border:rgba(14,21,28,.09);--border-strong:rgba(14,21,28,.17);
+}
+body:not(.funnel-active) header.on-light::before{
+  border-color:rgba(255,255,255,.7);
+  background:linear-gradient(180deg,rgba(255,255,255,.66),rgba(230,236,244,.5));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(14,21,28,.05),0 16px 36px -18px rgba(20,40,80,.45);
+}
+@media (prefers-reduced-motion:reduce){
+  body:not(.funnel-active) header::before{transition:none;}
+}
+
+/* ==== Einheitliche Rundungen (ab 7.12.2026) ====
+   Drei Radien für die ganze Website:
+     --r-s 12px  Bedienelemente: Buttons, Eingabefelder, Auswahl-Chips, Symbol-Kästchen, kleine Felder in Karten
+     --r-m 18px  Karten und Behälter: Karten, Boxen, Tabelle, Ergebnis-Karte, Cookie-Leiste, Glas-Navigation
+     --r-l       helle Flächen (24–32px je nach Bildschirm)
+   Formel für Verschachtelung: Radius außen = Radius innen + Abstand dazwischen.
+   Darum sitzen Buttons in Behältern immer 6px vom Rand: 12px + 6px = 18px (Navigation, Umschalter, Cookie-Leiste,
+   Handy-Menü). Liegt ein Element weiter innen als der Radius (z. B. Symbol in Karte), gilt einfach sein eigener Radius.
+   Ganz rund bleiben nur Punkte, Schieberegler und Fortschrittsbalken.
+   Erstgespräch-Fragebogen (body.funnel-active) bleibt bis zur Kampagnen-Auswertung unverändert.
+   Rückgängig: Backup backups/rundungen_* zurückspielen. */
+:root{--r-s:12px;--r-m:18px;--r-l:clamp(24px,2.4vw,32px);}
+.band-light{border-radius:var(--r-l);}
+
+/* Bedienelemente: 12px */
+body:not(.funnel-active) .cta-btn,
+body:not(.funnel-active) .field input,body:not(.funnel-active) .field textarea,
+body:not(.funnel-active) .seg button,
+body:not(.funnel-active) .kc-chips button,
+body:not(.funnel-active) .hs-bar,body:not(.funnel-active) .hs-answer,
+body:not(.funnel-active) nav.links button,body:not(.funnel-active) .nav-indicator,
+body:not(.funnel-active) .mobile-nav-toggle,body:not(.funnel-active) .mobile-menu .cta-btn,
+body:not(.funnel-active) .cookie-bar-actions button,
+body:not(.funnel-active) .card .icon,body:not(.funnel-active) .card-toggle,
+body:not(.funnel-active) .process-step::before,
+body:not(.funnel-active) .contact-info-list .row .icn,
+body:not(.funnel-active) .funnel-booking-icon,body:not(.funnel-active) .funnel-opt,
+body:not(.funnel-active) .placeholder-note,
+body:not(.funnel-active) .rx-vis,
+body:not(.funnel-active) .cmp-head-cell{border-radius:var(--r-s);}
+body:not(.funnel-active) .cmp-cell.is-highlight.is-first{border-top-left-radius:var(--r-s);border-top-right-radius:var(--r-s);}
+body:not(.funnel-active) .cmp-cell.is-highlight.is-last{border-bottom-left-radius:var(--r-s);border-bottom-right-radius:var(--r-s);}
+
+/* Karten und Behälter: 18px */
+body:not(.funnel-active) .card,
+body:not(.funnel-active) .reasons-grid.rx .card,body:not(.funnel-active) .reasons-grid.rx .card:first-child,
+body:not(.funnel-active) .callout-box,
+body:not(.funnel-active) .contact-card,
+body:not(.funnel-active) .stat-tile,
+body:not(.funnel-active) .about-photo,
+body:not(.funnel-active) .cmp-body,
+body:not(.funnel-active) .kc-result,
+body:not(.funnel-active) .funnel-booking-card,
+body:not(.funnel-active) .cookie-bar-inner,
+body:not(.funnel-active) .seg{border-radius:var(--r-m);}
+/* in den Listen-Spalten („Warum man früh investieren“ am Handy) bleiben die Karten ohne Rahmen */
+body:not(.funnel-active) .reasons-grid:not(.rx) .card{border-radius:0;}
+
+/* Behälter mit Buttons drin: 6px Abstand vom Außenrand (1px Rahmen + 5px Innenabstand), damit 12 + 6 = 18 aufgeht */
+body:not(.funnel-active) .seg{padding:5px;gap:6px;}
+body:not(.funnel-active) .cookie-bar-inner{padding:5px 5px 5px 18px;}
+@media (max-width:600px){
+  body:not(.funnel-active) .cookie-bar-inner{padding:14px 5px 5px;}
+  body:not(.funnel-active) .cookie-bar-inner > :first-child{padding:0 8px;}
+}
+/* Glas-Navigation: Button rechts sitzt oben, rechts und unten genau 6px vom Glasrand */
+body:not(.funnel-active) header.scrolled::before{
+  left:max(10px,calc((100% - 1320px) / 2 + 10px));right:max(18px,calc((100% - 1320px) / 2 + 18px));
+  border-radius:var(--r-m);
+}
+body:not(.funnel-active) header.scrolled .nav-row{padding-top:14px;padding-bottom:6px;}
+/* ==== Handy-Menü (ab 7.12.2026): gleiche Formensprache wie die restliche Website ====
+   Offen ist das Menü immer eine schwebende Glas-Karte (18px), auch ganz oben auf der Seite.
+   Die Links sind abgerundete Zeilen (12px), die wie der große Button 6px vom Glasrand sitzen (12 + 6 = 18).
+   Aktive Seite blau hinterlegt mit Punkt, die übrigen mit kleinem Pfeil. Keine Trennlinien mehr.
+   Glas fast deckend, damit die Links über hellen und dunklen Flächen gut lesbar bleiben. */
+body:not(.funnel-active) header:has(.mobile-menu.open)::before{
+  top:8px;left:max(10px,calc((100% - 1320px) / 2 + 10px));right:max(18px,calc((100% - 1320px) / 2 + 18px));
+  border-radius:var(--r-m);border-color:rgba(255,255,255,.10);
+  background:linear-gradient(180deg,rgba(24,31,41,.95),rgba(12,17,22,.93));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 28px 60px -24px rgba(0,0,0,.8);
+}
+body:not(.funnel-active) header.on-light:has(.mobile-menu.open)::before{
+  border-color:rgba(255,255,255,.7);
+  background:linear-gradient(180deg,rgba(250,252,254,.96),rgba(236,241,247,.94));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 28px 60px -24px rgba(20,40,80,.5);
+}
+body:not(.funnel-active) header:has(.mobile-menu.open) .nav-row{padding-top:14px;padding-bottom:6px;}
+body:not(.funnel-active) header.on-light .mobile-nav-toggle{background:rgba(14,21,28,.06);}
+/* Links als eigene Kacheln (12px) mit Symbol, 6px Abstand untereinander und zum Glasrand (12 + 6 = 18).
+   Zeilen und Button reichen links bis 6px an den Glasrand (rechts sitzen sie dort schon). */
+body:not(.funnel-active) header{--mm-tile:rgba(255,255,255,.045);--mm-line:rgba(255,255,255,.07);--mm-press:rgba(255,255,255,.09);}
+body:not(.funnel-active) header.on-light{--mm-tile:rgba(255,255,255,.8);--mm-line:rgba(14,21,28,.07);--mm-press:#FFFFFF;}
+body:not(.funnel-active) .mobile-menu{margin-left:-8px;gap:6px;border-top:0;}
+body:not(.funnel-active) .mobile-menu.open{padding:8px 0 6px;border-top:0;}
+body:not(.funnel-active) .mobile-menu button:not(.cta-btn){
+  justify-content:flex-start;gap:12px;font-size:16.5px;font-weight:600;letter-spacing:-.005em;line-height:1.3;
+  min-height:52px;padding:13px 16px 13px 14px;border-radius:var(--r-s);
+  color:var(--text-dim);background:var(--mm-tile);border:1px solid var(--mm-line);
+  box-shadow:0 1px 2px rgba(0,0,0,.05);
+  transition:background .2s ease,color .2s ease,border-color .2s ease;
+}
+body:not(.funnel-active) .mobile-menu .mm-ico{display:flex;flex:none;color:var(--muted);transition:color .2s ease;}
+body:not(.funnel-active) .mobile-menu .mm-ico svg{width:20px;height:20px;}
+body:not(.funnel-active) .mobile-menu .mm-label{flex:1;min-width:0;text-align:left;}
+body:not(.funnel-active) .mobile-menu button:not(.cta-btn)::after{
+  content:"";flex:none;width:7px;height:7px;margin-right:4px;border:solid var(--muted);border-width:2px 2px 0 0;
+  border-radius:1px;transform:rotate(45deg);opacity:.6;background:none;box-shadow:none;
+}
+body:not(.funnel-active) .mobile-menu button:not(.cta-btn):active{background:var(--mm-press);}
+body:not(.funnel-active) .mobile-menu button[aria-current="page"]{
+  color:var(--text);background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 34%,transparent);
+}
+body:not(.funnel-active) .mobile-menu button[aria-current="page"] .mm-ico{color:var(--accent);}
+body:not(.funnel-active) .mobile-menu button[aria-current="page"]::after{
+  width:8px;height:8px;margin-right:3px;border:0;border-radius:50%;transform:none;opacity:1;
+  background:var(--accent);box-shadow:0 0 10px var(--accent);
+}
+body:not(.funnel-active) .mobile-menu .cta-btn{margin:10px 0 0!important;min-height:52px;}
