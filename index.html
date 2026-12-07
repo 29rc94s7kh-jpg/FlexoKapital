@@ -687,33 +687,23 @@
         <div class="funnel-step" data-step="6"></div>
 
         <div class="funnel-step funnel-contact-step" data-step="7">
-          <!-- Ergebnis aus den Antworten (ab 1.12.2026): Texte setzt renderFunnelResult() in js/main.js -->
+          <!-- Kontaktschritt schlicht (ab 7.12.2026, wie bis Mitte November): nur ein Abzeichen statt Ergebnis-Block,
+               Name + Telefon Pflicht, E-Mail optional, Nachricht aufklappbar, ein Satz Kleingedrucktes.
+               Abzeichen nur bei 15+ Jahren (renderFunnelResult in js/main.js). Vorher: backups/kontaktschritt_schlicht_* -->
           <div class="funnel-q funnel-result">
-            <div class="funnel-result-eyebrow" id="funnelResultEyebrow">Dein Ergebnis</div>
-            <h2 id="funnelResultTitle">Die KESt-Ausnahme passt zu deinen Angaben.</h2>
-            <ul class="funnel-result-list" id="funnelResultList"></ul>
-            <p class="funnel-result-next">Wie das für dich konkret aussieht, zeigen wir dir in 15 Minuten – kostenlos und unverbindlich.</p>
+            <div class="funnel-result-badge" id="funnelResultBadge" hidden><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></i>Passt zu deinen Angaben</div>
+            <h2>Wie erreichen wir dich?</h2>
+            <p class="funnel-result-next">Wir rufen dich innerhalb von 1–2 Werktagen an. Kostenlos und unverbindlich.</p>
           </div>
-          <!-- Kontaktfelder (ab 1.12.2026): nur Vorname + Telefon Pflicht, Rest optional, Nachricht aufklappbar.
-               Kompakt: Felder 2×2; am Computer steht das Formular als Karte rechts neben dem Ergebnis. -->
-          <div class="funnel-contact-card">
-          <h3 class="funnel-form-title"><span class="funnel-form-title-hi">Fast geschafft</span><span class="funnel-form-title-sep"> – </span><span class="funnel-form-title-rest">nur noch zwei Angaben.</span></h3>
           <form class="funnel-form" id="funnelContactForm" novalidate>
-            <div class="field-pair">
-              <div class="field"><label for="funnelFirstName" class="is-required">Vorname</label><input type="text" id="funnelFirstName" name="vorname" autocomplete="given-name" required></div>
-              <div class="field"><label for="funnelLastName">Nachname (optional)</label><input type="text" id="funnelLastName" name="nachname" autocomplete="family-name"></div>
-            </div>
-            <div class="field-pair">
-              <div class="field"><label for="funnelPhone" class="is-required">Telefon</label><input type="tel" id="funnelPhone" name="phone" autocomplete="tel" inputmode="tel" placeholder="z. B. 0660 1234567" required aria-describedby="funnelPhoneHint"></div>
-              <div class="field"><label for="funnelEmail">E-Mail (optional)</label><input type="email" id="funnelEmail" name="email" autocomplete="email"></div>
-            </div>
-            <p class="field-hint" id="funnelPhoneHint">Deine Nummer nutzen wir nur für den Rückruf. Keine Werbeanrufe, keine Weitergabe.</p>
+            <div class="field"><label for="funnelName">Name</label><input type="text" id="funnelName" name="name" autocomplete="name" placeholder="Dein Name" required></div>
+            <div class="field"><label for="funnelPhone">Telefon</label><input type="tel" id="funnelPhone" name="phone" autocomplete="tel" inputmode="tel" placeholder="z. B. 0660 1234567" required></div>
+            <div class="field"><label for="funnelEmail">E-Mail <span class="field-opt">optional</span></label><input type="email" id="funnelEmail" name="email" autocomplete="email" placeholder="für die Terminbestätigung"></div>
             <button type="button" class="funnel-note-toggle" id="funnelNoteToggle" aria-expanded="false" aria-controls="funnelNoteField">+ Nachricht hinzufügen</button>
-            <div class="field" id="funnelNoteField" hidden><label for="funnelNote">Nachricht (optional)</label><textarea id="funnelNote" name="note" rows="2" placeholder="Willst du uns noch etwas mitteilen?"></textarea></div>
-            <p class="form-legal">Mit dem Absenden bist du einverstanden, dass wir dich zur Vereinbarung des Erstgesprächs anrufen oder dir schreiben. <a href="#datenschutz" target="_blank" rel="noopener">Datenschutzerklärung</a></p>
-            <button type="submit" class="cta-btn" style="margin-top:6px;">Kostenloses Erstgespräch sichern</button>
+            <div class="field" id="funnelNoteField" hidden><label for="funnelNote">Nachricht <span class="field-opt">optional</span></label><textarea id="funnelNote" name="note" rows="2" placeholder="Willst du uns noch etwas mitteilen?"></textarea></div>
+            <button type="submit" class="cta-btn funnel-submit">Kostenloses Erstgespräch anfragen</button>
+            <p class="form-legal">Mit dem Absenden dürfen wir dich dafür anrufen oder dir schreiben. <a href="#datenschutz" target="_blank" rel="noopener">Datenschutz</a></p>
           </form>
-          </div>
         </div>
 
         <div class="funnel-step" data-step="8">
@@ -869,7 +859,7 @@
 
 <div id="cookie-banner" class="cookie-bar" role="region" aria-label="Cookie-Zustimmung" hidden>
   <div class="cookie-bar-inner">
-    <p id="cookie-text">Wir nutzen den Meta-Pixel nur mit deiner Zustimmung. <span data-nav="datenschutz" class="cookie-link" id="cookie-banner-datenschutz-link">Datenschutz</span></p>
+    <p id="cookie-text"><strong class="cookie-title">Kurz zu Cookies</strong>Wir nutzen den Meta-Pixel nur mit deiner Zustimmung.<span class="cookie-extra"> Ohne funktioniert alles genauso.</span> <span data-nav="datenschutz" class="cookie-link" id="cookie-banner-datenschutz-link">Datenschutz</span></p>
     <div class="cookie-bar-actions">
       <button class="cookie-btn-reject" id="cookie-reject" type="button">Ablehnen</button>
       <button class="cookie-btn-accept" id="cookie-accept" type="button">Akzeptieren</button>

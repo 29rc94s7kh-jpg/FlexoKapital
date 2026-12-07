@@ -11,12 +11,27 @@
   // Leiste unten (seit 1.12.2026): blockiert die Seite nicht. Der Body bekommt unten Platz in Leistenhöhe,
   // damit nichts darunter verschwindet.
   function syncBarHeight(){
-    if (!banner || banner.hidden) return;
+    if (!banner || banner.hidden || banner.classList.contains('is-modal')) return;
     document.body.style.setProperty('--cookie-bar-h', (banner.offsetHeight + 8) + 'px');
   }
   var leaveTimer = null;
-  function showBanner(){ clearTimeout(leaveTimer); if (banner){ banner.classList.remove('is-leaving'); banner.hidden = false; } document.body.classList.add('cookie-bar-open'); syncBarHeight(); }
-  function finishHide(){ if (banner){ banner.hidden = true; banner.classList.remove('is-leaving'); } document.body.classList.remove('cookie-bar-open'); document.body.style.removeProperty('--cookie-bar-h'); }
+  // Ab 7.12.2026: Im Erstgespräch-Fragebogen (Ziel der Anzeigen) als Fenster in der Mitte, das man am Anfang
+  // einmal beantwortet (wie bis Mitte November). So verdeckt später nichts den Absende-Button. Sonst Leiste unten.
+  function isFunnel(){ return document.body.classList.contains('funnel-active') || /^#erstgespraech/.test(location.hash); }
+  function showBanner(){
+    clearTimeout(leaveTimer);
+    var modal = isFunnel();
+    if (banner){
+      banner.classList.remove('is-leaving');
+      banner.classList.toggle('is-modal', modal);
+      banner.setAttribute('role', modal ? 'dialog' : 'region');
+      if (modal) banner.setAttribute('aria-modal', 'true'); else banner.removeAttribute('aria-modal');
+      banner.hidden = false;
+    }
+    if (modal){ document.body.classList.remove('cookie-bar-open'); document.body.style.removeProperty('--cookie-bar-h'); return; }
+    document.body.classList.add('cookie-bar-open'); syncBarHeight();
+  }
+  function finishHide(){ if (banner){ banner.hidden = true; banner.classList.remove('is-leaving', 'is-modal'); } document.body.classList.remove('cookie-bar-open'); document.body.style.removeProperty('--cookie-bar-h'); }
   // Ab 7.12.2026: Leiste gleitet kurz nach unten weg statt einfach zu verschwinden (Style in css/light.css)
   function hideBanner(){
     var calm = document.body.classList.contains('funnel-active') || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -26,6 +41,10 @@
     leaveTimer = setTimeout(finishHide, 300);
   }
   window.addEventListener('resize', syncBarHeight);
+  // Wechselt jemand bei offener Leiste in den Fragebogen (oder zurück), passt sich die Form an (Leiste <-> Fenster)
+  if ('MutationObserver' in window) new MutationObserver(function(){
+    if (banner && !banner.hidden && !banner.classList.contains('is-leaving') && banner.classList.contains('is-modal') !== isFunnel()) showBanner();
+  }).observe(document.body, {attributes:true, attributeFilter:['class']});
 
   var priorConsent = getConsent();
   if (priorConsent === 'accepted') {

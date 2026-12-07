@@ -498,6 +498,9 @@
         if(exp.indexOf(FUNNEL_RESULT_ERFAHRUNG[i][0]) !== -1){ items.push(FUNNEL_RESULT_ERFAHRUNG[i][1]); break; }
       }
     }
+    // Ab 7.12.2026: statt Ergebnis-Block nur ein Abzeichen „Passt zu deinen Angaben“ (bei 15+ Jahren)
+    var badge = document.getElementById('funnelResultBadge');
+    if(badge) badge.hidden = !longTerm;
     var eyebrow = document.getElementById('funnelResultEyebrow');
     var title = document.getElementById('funnelResultTitle');
     var list = document.getElementById('funnelResultList');
@@ -677,9 +680,11 @@
       e.preventDefault();
       checkFunnelPhone();
       if(!funnelContactForm.checkValidity()){ funnelContactForm.reportValidity(); return; }
-      var funnelFirst = document.getElementById('funnelFirstName').value.trim().replace(/\s+/g, ' ');
-      var funnelLast = document.getElementById('funnelLastName').value.trim().replace(/\s+/g, ' ');
-      funnelState.answers._name = (funnelFirst + ' ' + funnelLast).trim();
+      // Ab 7.12.2026 ein Feld „Name“; fürs Dashboard (Anrede, WhatsApp) in Vor- und Nachname aufgeteilt
+      var funnelFullName = document.getElementById('funnelName').value.trim().replace(/\s+/g, ' ');
+      var funnelFirst = funnelFullName.split(' ')[0] || '';
+      var funnelLast = funnelFullName.split(' ').slice(1).join(' ');
+      funnelState.answers._name = funnelFullName;
       funnelState.answers._email = document.getElementById('funnelEmail').value.trim();
       funnelState.answers._phone = document.getElementById('funnelPhone').value.trim();
       var funnelVisitorNote = document.getElementById('funnelNote').value.trim();
