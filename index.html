@@ -164,22 +164,32 @@
             <div class="kc-row"><label class="kc-label" for="kcYears">Laufzeit</label><span class="kc-val" id="kcYearsVal">25 Jahre</span></div>
             <input type="range" id="kcYears" min="5" max="40" step="1" value="25">
           </div>
-          <div class="kc-field">
-            <span class="kc-label">Angenommene Rendite pro Jahr</span>
-            <div class="kc-chips" id="kcRate">
-              <button type="button" data-v="0.04">4 %</button>
-              <button type="button" class="on" data-v="0.06">6 %</button>
-              <button type="button" data-v="0.08">8 %</button>
-            </div>
-          </div>
-          <div class="kc-field">
-            <span class="kc-label">Jährlich versteuerter Ertrag <span class="kc-hint">je nach Fonds</span></span>
-            <div class="kc-chips" id="kcAge">
-              <button type="button" data-v="0.01">niedrig · 1 %</button>
-              <button type="button" class="on" data-v="0.02">mittel · 2 %</button>
-              <button type="button" data-v="0.03">hoch · 3 %</button>
-            </div>
-            <p class="kc-help">Anteil des Fondsvermögens, der jedes Jahr als „ausschüttungsgleicher Ertrag“ versteuert wird. Bei breiten Aktien-ETFs meist eher niedrig bis mittel.</p>
+          <!-- Annahmen (ab 7.12.2026): am Handy zusammengeklappt mit Zusammenfassung, am Desktop wie bisher offen.
+               Logik: js/interactive.js (kcMore), Styles: css/light.css -->
+          <div class="kc-more" id="kcMore">
+            <button type="button" class="kc-more-toggle" aria-expanded="false" aria-controls="kcMoreBody">
+              <span class="kc-more-text"><span class="kc-more-title">Annahmen</span><span class="kc-more-sum">6 % Rendite · 2 % jährlich versteuert</span></span>
+              <span class="kc-more-act">Anpassen<i aria-hidden="true"></i></span>
+            </button>
+            <div class="kc-more-body" id="kcMoreBody"><div class="kc-more-inner">
+              <div class="kc-field">
+                <span class="kc-label">Angenommene Rendite pro Jahr</span>
+                <div class="kc-chips" id="kcRate">
+                  <button type="button" data-v="0.04">4 %</button>
+                  <button type="button" class="on" data-v="0.06">6 %</button>
+                  <button type="button" data-v="0.08">8 %</button>
+                </div>
+              </div>
+              <div class="kc-field">
+                <span class="kc-label">Jährlich versteuerter Ertrag <span class="kc-hint">je nach Fonds</span></span>
+                <div class="kc-chips" id="kcAge">
+                  <button type="button" data-v="0.01">niedrig · 1 %</button>
+                  <button type="button" class="on" data-v="0.02">mittel · 2 %</button>
+                  <button type="button" data-v="0.03">hoch · 3 %</button>
+                </div>
+                <p class="kc-help">Anteil des Fondsvermögens, der jedes Jahr als „ausschüttungsgleicher Ertrag“ versteuert wird. Bei breiten Aktien-ETFs meist eher niedrig bis mittel.</p>
+              </div>
+            </div></div>
           </div>
         </div>
         <div class="kc-result" aria-live="polite">

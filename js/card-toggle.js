@@ -5,7 +5,7 @@
 // - Ab 7.12.2026: unten in jeder Karte die Zeile „Mehr erfahren +“ (das Plus wandert von oben rechts dorthin),
 //   und zugeklappt bleibt eine kurze, nach unten verblassende Vorschau des Inhalts sichtbar (Höhe: CSS --peek).
 (function(){
-  var DURATION = 560;
+  var DURATION = 320; // ab 7.12.2026 kürzer (vorher 560), passend zu .card-detail in css/light.css
   var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var grids = Array.prototype.slice.call(document.querySelectorAll('.services-grid, .pillars-grid, .reasons-grid'));
   grids.forEach(function(grid){

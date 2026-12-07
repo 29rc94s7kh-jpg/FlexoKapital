@@ -725,7 +725,7 @@
       statusEl.style.color = 'var(--text-dim)';
       statusEl.textContent = 'Wird gesendet …';
       var contactMsgName = document.getElementById('f-name').value.trim();
-      var contactMsgEmail = document.getElementById('f-mail').value.trim();
+      var contactMsgEmail = document.getElementById('f-mail').value.trim().toLowerCase();
       var contactMsgText = document.getElementById('f-msg').value.trim();
       saveLead({
         source: 'kontaktformular',

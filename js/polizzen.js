@@ -141,14 +141,30 @@
     if(phone.value.replace(/\D/g, '').length >= 3) api.logVisitEvent('pc_nummer_start');
   });
 
+  // Ab 7.12.2026: Nummer einheitlich speichern (jede Schreibweise wird angenommen), z. B. „0660/123 45 67“ -> „+43 660 1234567“.
+  // Unbekannte Formate bleiben, wie eingegeben (nur doppelte Leerzeichen raus).
+  function cleanPhone(raw){
+    var s = String(raw || '').trim(), p = s.replace(/[^\d+]/g, '');
+    if(p.indexOf('00') === 0) p = '+' + p.slice(2);
+    else if(p.charAt(0) === '0') p = '+43' + p.slice(1);
+    else if(p.charAt(0) !== '+' && /^43\d{8,}$/.test(p)) p = '+' + p;
+    if(p.charAt(0) !== '+' || p.length < 9) return s.replace(/\s+/g, ' ');
+    var d = p.slice(1);
+    if(d.indexOf('43') === 0){
+      var rest = d.slice(2);
+      return /^6\d{2}/.test(rest) ? '+43 ' + rest.slice(0, 3) + ' ' + rest.slice(3) : '+43 ' + rest;
+    }
+    return '+' + d;
+  }
+
   var form = document.getElementById('pcContactForm');
   if(form) form.addEventListener('submit', function(e){
     e.preventDefault();
     checkPhone();
     if(!form.checkValidity()){ form.reportValidity(); return; }
     var first = document.getElementById('pcFirstName').value.trim().replace(/\s+/g, ' ');
-    var email = document.getElementById('pcEmail').value.trim();
-    var tel = phone.value.trim();
+    var email = document.getElementById('pcEmail').value.trim().toLowerCase();
+    var tel = cleanPhone(phone.value);
     var note = document.getElementById('pcNote').value.trim();
     var payload = {
       source: 'polizzen_check',

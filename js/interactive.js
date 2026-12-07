@@ -147,6 +147,22 @@
     bindChips('kcRate', 'rate'); bindChips('kcAge', 'age');
     amount.addEventListener('input', update); years.addEventListener('input', update);
     update();
+
+    // Annahmen (ab 7.12.2026): am Handy zusammengeklappt, Zusammenfassung folgt der Auswahl (Desktop: immer offen, nur CSS)
+    var more = $('kcMore');
+    if(more){
+      var moreBtn = more.querySelector('.kc-more-toggle'), moreSum = more.querySelector('.kc-more-sum');
+      var updSum = function(){
+        var r = more.querySelector('#kcRate .on'), a = more.querySelector('#kcAge .on');
+        if(r && a) moreSum.textContent = r.textContent.trim() + ' Rendite · ' + a.textContent.split('·').pop().trim() + ' jährlich versteuert';
+      };
+      moreBtn.addEventListener('click', function(){
+        var open = more.classList.toggle('open');
+        moreBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+      more.addEventListener('click', function(e){ if(e.target.closest && e.target.closest('.kc-chips button')) setTimeout(updSum, 0); });
+      updSum();
+    }
   }
 
   

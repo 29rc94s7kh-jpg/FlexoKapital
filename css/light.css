@@ -208,7 +208,7 @@
 .rx-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;}
 .rx-yr{font-size:13px;font-weight:700;color:var(--text-dim);font-variant-numeric:tabular-nums;}
 .rx-amt{font-size:clamp(20px,2vw,26px);font-weight:800;letter-spacing:-.03em;color:var(--text);font-variant-numeric:tabular-nums;}
-.rx-track{position:relative;height:16px;border-radius:99px;background:#CAD3DE;overflow:hidden;display:flex;}
+.rx-track{position:relative;height:16px;border-radius:99px;background:rgba(20,45,90,.12);overflow:hidden;display:flex;}
 .rx-fill{display:block;height:100%;width:100%;border-radius:99px;background:linear-gradient(90deg,#2F63EE,#5B86FF);}
 .rx-lost{display:block;flex:1;height:100%;background:repeating-linear-gradient(135deg,rgba(224,71,58,.5) 0 5px,rgba(224,71,58,.22) 5px 10px);}
 
@@ -276,7 +276,7 @@ section.page.flow .card p{font-size:15px;}
   box-shadow:0 1px 2px rgba(14,21,28,.04),0 14px 30px -22px rgba(20,40,80,.25);}
 .kc-section .seg.kc-seg,.kc-section .kc-chips button{background:var(--surface);}
 .kc-section .kc-chips button.on{background:var(--accent);}
-.kc-section input[type=range]{background:linear-gradient(90deg,var(--accent) var(--p,10%),#C2CCD9 var(--p,10%));}
+.kc-section input[type=range]{background:linear-gradient(90deg,var(--accent) var(--p,10%),rgba(20,45,90,.14) var(--p,10%));}
 
 /* Kontakt im Band: Formular wie die Fragebögen (weiße Felder), Kartenabstand wie überall */
 .band-light .contact-grid{gap:18px;}
@@ -320,8 +320,8 @@ body:not(.funnel-active) header::before{
   background:linear-gradient(180deg,rgba(18,24,31,.74),rgba(12,17,22,.64));
   -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);
   box-shadow:inset 0 -1px 0 rgba(255,255,255,.06);
-  transition:top .45s cubic-bezier(.16,.8,.24,1),left .45s cubic-bezier(.16,.8,.24,1),right .45s cubic-bezier(.16,.8,.24,1),
-    border-radius .45s cubic-bezier(.16,.8,.24,1),background .35s ease,box-shadow .35s ease,border-color .35s ease;
+  transition:top .3s cubic-bezier(.2,.8,.2,1),left .3s cubic-bezier(.2,.8,.2,1),right .3s cubic-bezier(.2,.8,.2,1),
+    border-radius .3s cubic-bezier(.2,.8,.2,1),background .3s ease,box-shadow .3s ease,border-color .3s ease;
 }
 body:not(.funnel-active) header.scrolled::before{
   top:8px;left:max(10px,calc((100% - 1320px) / 2 + 10px));right:max(10px,calc((100% - 1320px) / 2 + 10px));
@@ -551,7 +551,7 @@ body:not(.funnel-active) .field.is-invalid input,body:not(.funnel-active) .field
 .seg.has-ind{position:relative;}
 .seg-ind{position:absolute;top:0;left:0;z-index:0;pointer-events:none;border-radius:var(--r-s);background:var(--accent);
   box-shadow:0 8px 18px -10px var(--accent);
-  transition:transform .38s cubic-bezier(.2,.8,.2,1),width .38s cubic-bezier(.2,.8,.2,1),height .38s cubic-bezier(.2,.8,.2,1),opacity .2s ease;}
+  transition:transform .26s cubic-bezier(.2,.8,.2,1),width .26s cubic-bezier(.2,.8,.2,1),height .26s cubic-bezier(.2,.8,.2,1),opacity .2s ease;}
 .seg.has-ind button{position:relative;z-index:1;}
 .seg.has-ind button.on{background:transparent;box-shadow:none;}
 
@@ -625,3 +625,98 @@ body:not(.funnel-active) .cookie-bar.on-light .cookie-link{color:#2F63EE;}
 body:not(.funnel-active) .cookie-bar.on-light .cookie-btn-accept{background:#2F63EE;box-shadow:0 10px 24px -12px #2F63EE;}
 body:not(.funnel-active) .cookie-bar.on-light .cookie-btn-reject{background:rgba(14,21,28,.07);color:#121B24;box-shadow:none;}
 body:not(.funnel-active) .cookie-bar.on-light .cookie-btn-reject:hover{background:rgba(14,21,28,.12);}
+
+/* ==== Designregeln umgesetzt (ab 7.12.2026) ====
+   1. Bedien-Animationen höchstens ca. 300 ms (Karten, Navigation, Handy-Menü, Seitenwechsel; Glas-Leiste und
+      Auswahl-Leisten oben direkt angepasst). Helle Flächen fahren nur beim ersten Mal auf (js/flow.js).
+   2. Kleine Textlinks bekommen eine unsichtbar größere Klickfläche (ca. 44 px hoch).
+   3. Vergleichstabelle am Handy: rechter Rand blendet aus, solange man weiterwischen kann (js/feedback.js),
+      der Text „Zur Seite wischen“ entfällt.
+   4. Kontrast: auf hellen Flächen dunkleres Blau für Text, dunkleres Grau und Rot für kleine Texte
+      (mind. 4,5 : 1 nach WCAG). Buttons bleiben im gewohnten Blau.
+   5. Handy: „Erstgespräch“-Button direkt in der Glas-Leiste (ab 375 px Breite).
+   Erstgespräch-Fragebogen (body.funnel-active) bleibt unverändert. Rückgängig: backups/designregeln_*. */
+
+/* 1. Schneller */
+body:not(.funnel-active) .card-detail{transition:height .3s cubic-bezier(.22,1,.36,1),margin-top .3s cubic-bezier(.22,1,.36,1);}
+body:not(.funnel-active) .card-toggle{transition:transform .3s cubic-bezier(.34,1.56,.64,1),background .2s ease,color .2s ease,border-color .2s ease;}
+body:not(.funnel-active) .card.expandable.is-open .card-detail-inner > :not(.detail-points),
+body:not(.funnel-active) .card.expandable.is-open .card-detail-inner .detail-point{transition:opacity .22s ease,transform .28s cubic-bezier(.22,1,.36,1);transition-delay:.04s;}
+body:not(.funnel-active) .card.expandable.is-open .card-detail-inner .detail-point:nth-child(1){transition-delay:.07s;}
+body:not(.funnel-active) .card.expandable.is-open .card-detail-inner .detail-point:nth-child(2){transition-delay:.1s;}
+body:not(.funnel-active) .card.expandable.is-open .card-detail-inner .detail-point:nth-child(3){transition-delay:.13s;}
+body:not(.funnel-active) .card.expandable.is-open .card-detail-inner .detail-point:nth-child(4){transition-delay:.16s;}
+body:not(.funnel-active) .card.expandable.is-open .card-detail-inner > :not(.detail-points) ~ :not(.detail-points){transition-delay:.14s;}
+body:not(.funnel-active) .nav-indicator{transition:transform .26s cubic-bezier(.2,.8,.2,1),width .26s cubic-bezier(.2,.8,.2,1),opacity .2s ease;}
+body:not(.funnel-active) .nav-row{transition:padding .25s cubic-bezier(.2,.8,.2,1);}
+body:not(.funnel-active) .mobile-menu{transition:max-height .28s cubic-bezier(.2,.8,.2,1),opacity .2s ease,padding .28s cubic-bezier(.2,.8,.2,1);}
+body:not(.funnel-active) .mobile-menu.open button{animation-duration:.28s;}
+body:not(.funnel-active) .mobile-menu.open button:nth-child(2){animation-delay:.02s;}
+body:not(.funnel-active) .mobile-menu.open button:nth-child(3){animation-delay:.04s;}
+body:not(.funnel-active) .mobile-menu.open button:nth-child(4){animation-delay:.06s;}
+body:not(.funnel-active) .mobile-menu.open button:nth-child(5){animation-delay:.08s;}
+body:not(.funnel-active) .mobile-menu.open button:nth-child(6){animation-delay:.1s;}
+body:not(.funnel-active) section.page.page-in{animation-duration:.25s;}
+
+/* 2. Größere Klickflächen für kleine Textlinks (optisch unverändert) */
+body:not(.funnel-active) :is(.footer-links span,.footer-legal span,.cookie-link,.form-legal a,.placeholder-note a,.funnel-note-toggle,.funnel-back){position:relative;}
+body:not(.funnel-active) :is(.footer-links span,.footer-legal span,.cookie-link,.form-legal a,.placeholder-note a,.funnel-note-toggle,.funnel-back)::before{
+  content:"";position:absolute;top:-12px;bottom:-12px;left:-8px;right:-8px;}
+
+/* 3. Vergleichstabelle: weicher rechter Rand statt Hinweistext */
+body:not(.funnel-active) .compare-wrap.fade-right{
+  -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent);}
+body:not(.funnel-active) .compare-scroll-hint{display:none!important;}
+
+/* 4. Kontrast auf hellen Flächen */
+.band-light{--muted:#485560;--accent-text:#1D47B8;--warn-text:#A3372A;}
+.band-light .eyebrow,
+.band-light .card-more .cm-label,
+.band-light .detail-point .dp-label,
+.band-light .compare-badge.is-accent,
+.band-light .cmp-head-cell.is-highlight .compare-col-title,
+.band-light .funnel-intro-title,
+.band-light .funnel-note-toggle,
+.band-light .form-legal a,.band-light .placeholder-note a,.band-light .funnel-booking-card a{color:var(--accent-text);}
+.band-light .field .field-error{color:var(--warn-text);}
+body:not(.funnel-active) .cookie-bar.on-light .cookie-link{color:#1D47B8;}
+
+/* 5. Handy: Erstgespräch-Button in der Glas-Leiste (6px vom Glasrand, gleich hoch wie der Menü-Knopf) */
+@media (max-width:900px) and (min-width:375px){
+  body:not(.funnel-active) .header-actions{gap:6px;}
+  body:not(.funnel-active) .header-actions .cta-btn{display:inline-flex;align-items:center;min-height:42px;padding:0 14px;font-size:14px;}
+  body:not(.funnel-active) header:has(.mobile-menu.open) .header-actions .cta-btn{display:none;}
+}
+/* schmale Handys (375–389 px, z. B. iPhone SE/mini): etwas kompakter, damit alles in die Leiste passt */
+@media (max-width:389px) and (min-width:375px){
+  body:not(.funnel-active) .nav-row{gap:10px;}
+  body:not(.funnel-active) .header-actions .cta-btn{padding:0 11px;font-size:13.5px;}
+}
+
+/* ==== KESt-Rechner: Annahmen am Handy zusammengeklappt (ab 7.12.2026, Logik in js/interactive.js) ====
+   Desktop (> 900 px): Rahmen unsichtbar (display:contents), alles wie bisher offen.
+   Handy/Tablet: Karte „Annahmen · 6 % Rendite · 2 % jährlich versteuert · Anpassen“, klappt weich auf. */
+.kc-more-toggle{display:none;}
+.kc-more,.kc-more-body,.kc-more-inner{display:contents;}
+@media (max-width:900px){
+  .kc-more{display:block;margin-bottom:22px;border-radius:var(--r-m);background:var(--surface);border:1px solid var(--border);
+    box-shadow:0 1px 2px rgba(14,21,28,.04),0 14px 30px -22px rgba(20,40,80,.25);}
+  .kc-more-toggle{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:12px 16px;margin:0;border:0;background:none;
+    font:inherit;color:inherit;text-align:left;cursor:pointer;border-radius:var(--r-m);-webkit-tap-highlight-color:transparent;}
+  .kc-more-toggle:active{transform:scale(.985);transition:transform .08s ease;}
+  .kc-more-text{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0;}
+  .kc-more-title{font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);}
+  .kc-more-sum{font-size:15px;font-weight:700;color:var(--text);line-height:1.35;}
+  .kc-more-act{display:inline-flex;align-items:center;gap:7px;flex:none;font-size:14px;font-weight:700;color:var(--accent-text,var(--accent));}
+  .kc-more-act i{width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);transition:transform .25s cubic-bezier(.2,.8,.2,1);}
+  .kc-more.open .kc-more-act i{transform:translateY(2px) rotate(-135deg);}
+  .kc-more-body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s cubic-bezier(.2,.8,.2,1);}
+  .kc-more.open .kc-more-body{grid-template-rows:1fr;}
+  .kc-more-inner{display:block;min-height:0;overflow:hidden;padding:0 16px;transition:padding .28s cubic-bezier(.2,.8,.2,1);}
+  .kc-more.open .kc-more-inner{padding-bottom:16px;}
+  .kc-more-inner > .kc-field:first-child{border-top:1px solid var(--border);padding-top:16px;}
+  .kc-more-inner > .kc-field:last-child{margin-bottom:0;}
+  .kc-more .kc-chips button{background:var(--surface-2);}
+  .kc-more .kc-chips button.on{background:var(--accent);}
+}
+@media (prefers-reduced-motion:reduce){ .kc-more-body,.kc-more-act i{transition:none;} }

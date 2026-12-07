@@ -9,6 +9,7 @@
 //   5. KESt-Rechner: Beträge zählen statt zu springen, großer Betrag pulsiert bei Änderung
 //   6. Seitenwechsel: neuer Navigationspunkt leuchtet kurz auf
 //   7. Kontakt: E-Mail-Adresse antippen = kopieren, mit kurzer Meldung
+//   8. Vergleichstabelle (Warum, am Handy): rechter Rand blendet aus, solange man weiterwischen kann
 (function(){
   var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
@@ -155,7 +156,18 @@
     segs.push(place);
     place(false);
   });
-  function placeAll(){ segs.forEach(function(p){ p(false); }); }
+  // ---- 8. Vergleichstabelle: weicher rechter Rand, solange man noch weiterwischen kann ----
+  var cmpWrap = document.querySelector('#page-warum .compare-wrap');
+  function cmpFade(){
+    if(!cmpWrap) return;
+    cmpWrap.classList.toggle('fade-right', cmpWrap.scrollWidth - cmpWrap.clientWidth - cmpWrap.scrollLeft > 4);
+  }
+  if(cmpWrap){
+    cmpWrap.addEventListener('scroll', cmpFade, {passive:true});
+    if('MutationObserver' in window) new MutationObserver(function(){ setTimeout(cmpFade, 30); }).observe(cmpWrap, {attributes:true, attributeFilter:['class'], childList:true, subtree:true});
+  }
+
+  function placeAll(){ segs.forEach(function(p){ p(false); }); cmpFade(); }
   window.addEventListener('resize', placeAll);
   window.addEventListener('load', placeAll);
   // Seiten, die beim Laden versteckt waren, haben noch keine Maße: beim Seitenwechsel neu setzen

@@ -1,6 +1,7 @@
 // Helle Flächen + Glas-Navigation (ab 7.12.2026), Styles am Ende von css/light.css.
 // 1. Helle Flächen (.band-light) auf den Inhaltsseiten fahren beim Reinscrollen von leicht verkleinert
-//    auf volle Größe auf. Nur solange sie reinkommen; danach kein transform mehr (spart Speicher am Handy).
+//    auf volle Größe auf. Nur beim ersten Reinscrollen (ab 7.12.2026), danach nie wieder, auch nicht beim
+//    Hochscrollen oder späteren Seitenwechsel; ohne transform (spart Speicher am Handy).
 //    Bei „Bewegung reduzieren“ aus.
 // 2. Die Navigation bekommt die Klasse "on-light", solange sie über einer hellen Fläche schwebt
 //    (helles Glas, dunkle Schrift). Im Erstgespräch-Fragebogen nie.
@@ -27,11 +28,11 @@
       var b = bands[i], r = b.getBoundingClientRect();
       if(r.top <= probe && r.bottom >= probe) onLight = true;
       if(cookieY >= 0 && r.top <= cookieY && r.bottom >= cookieY) cookieLight = true;
-      if(reduce) continue;
+      if(reduce || b._flowDone) continue;
       var p = (vh - r.top) / (vh * 0.55);
       p = p < 0 ? 0 : (p > 1 ? 1 : p);
       var e = 1 - (1 - p) * (1 - p);
-      if(e >= 1){ if(b.style.transform) b.style.transform = ''; }
+      if(e >= 1){ if(b.style.transform) b.style.transform = ''; b._flowDone = true; }
       else b.style.transform = 'scale(' + (0.94 + 0.06 * e).toFixed(4) + ')';
     }
     var funnel = document.body.classList.contains('funnel-active');
