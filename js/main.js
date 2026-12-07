@@ -719,7 +719,9 @@
       var statusEl = document.getElementById('contactMsgStatus');
       if(!contactMsgForm.checkValidity()){ contactMsgForm.reportValidity(); return; }
       var submitBtn = contactMsgForm.querySelector('button[type="submit"]');
+      var fb = window.flexoFeedback; // visuelles Feedback (js/feedback.js), optional
       submitBtn.disabled = true;
+      if(fb) fb.buttonState(submitBtn, 'loading');
       statusEl.style.color = 'var(--text-dim)';
       statusEl.textContent = 'Wird gesendet …';
       var contactMsgName = document.getElementById('f-name').value.trim();
@@ -732,6 +734,10 @@
         message: contactMsgText
       }).then(function(res){
         submitBtn.disabled = false;
+        if(fb){
+          fb.buttonState(submitBtn, res.ok ? 'success' : 'error', res.ok ? 'Gesendet' : 'Nicht gesendet');
+          setTimeout(function(){ fb.buttonState(submitBtn, null); }, 2600);
+        }
         if(res.ok){
           statusEl.style.color = 'var(--success, #4FBF8B)';
           statusEl.textContent = 'Danke! Wir melden uns bald bei dir.';

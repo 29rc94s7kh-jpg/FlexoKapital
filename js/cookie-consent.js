@@ -14,8 +14,17 @@
     if (!banner || banner.hidden) return;
     document.body.style.setProperty('--cookie-bar-h', (banner.offsetHeight + 8) + 'px');
   }
-  function showBanner(){ if (banner) banner.hidden = false; document.body.classList.add('cookie-bar-open'); syncBarHeight(); }
-  function hideBanner(){ if (banner) banner.hidden = true; document.body.classList.remove('cookie-bar-open'); document.body.style.removeProperty('--cookie-bar-h'); }
+  var leaveTimer = null;
+  function showBanner(){ clearTimeout(leaveTimer); if (banner){ banner.classList.remove('is-leaving'); banner.hidden = false; } document.body.classList.add('cookie-bar-open'); syncBarHeight(); }
+  function finishHide(){ if (banner){ banner.hidden = true; banner.classList.remove('is-leaving'); } document.body.classList.remove('cookie-bar-open'); document.body.style.removeProperty('--cookie-bar-h'); }
+  // Ab 7.12.2026: Leiste gleitet kurz nach unten weg statt einfach zu verschwinden (Style in css/light.css)
+  function hideBanner(){
+    var calm = document.body.classList.contains('funnel-active') || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (!banner || banner.hidden || calm){ finishHide(); return; }
+    banner.classList.add('is-leaving');
+    clearTimeout(leaveTimer);
+    leaveTimer = setTimeout(finishHide, 300);
+  }
   window.addEventListener('resize', syncBarHeight);
 
   var priorConsent = getConsent();

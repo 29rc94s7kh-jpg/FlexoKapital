@@ -4,6 +4,7 @@
 //    Bei „Bewegung reduzieren“ aus.
 // 2. Die Navigation bekommt die Klasse "on-light", solange sie über einer hellen Fläche schwebt
 //    (helles Glas, dunkle Schrift). Im Erstgespräch-Fragebogen nie.
+// 3. Ab 7.12.2026 genauso die Cookie-Leiste unten (#cookie-banner.on-light).
 (function(){
   var header = document.querySelector('header');
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -17,9 +18,15 @@
     var bands = page.classList.contains('flow') ? page.querySelectorAll('.band-light') : [];
     var probe = header ? header.getBoundingClientRect().top + 36 : -1;
     var onLight = false;
+    var cookie = document.getElementById('cookie-banner'), cookieY = -1, cookieLight = false;
+    if(cookie && !cookie.hidden && cookie.firstElementChild){
+      var cr = cookie.firstElementChild.getBoundingClientRect();
+      cookieY = (cr.top + cr.bottom) / 2;
+    }
     for(var i = 0; i < bands.length; i++){
       var b = bands[i], r = b.getBoundingClientRect();
       if(r.top <= probe && r.bottom >= probe) onLight = true;
+      if(cookieY >= 0 && r.top <= cookieY && r.bottom >= cookieY) cookieLight = true;
       if(reduce) continue;
       var p = (vh - r.top) / (vh * 0.55);
       p = p < 0 ? 0 : (p > 1 ? 1 : p);
@@ -27,7 +34,9 @@
       if(e >= 1){ if(b.style.transform) b.style.transform = ''; }
       else b.style.transform = 'scale(' + (0.94 + 0.06 * e).toFixed(4) + ')';
     }
-    if(header) header.classList.toggle('on-light', onLight && !document.body.classList.contains('funnel-active'));
+    var funnel = document.body.classList.contains('funnel-active');
+    if(header) header.classList.toggle('on-light', onLight && !funnel);
+    if(cookie) cookie.classList.toggle('on-light', cookieLight && !funnel);
   }
   function request(){ if(!ticking){ ticking = true; requestAnimationFrame(update); } }
 

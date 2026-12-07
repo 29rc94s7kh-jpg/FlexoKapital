@@ -159,13 +159,26 @@
       visitorNote: note,
       answers: JSON.parse(JSON.stringify(state.answers))
     };
+    // Visuelles Feedback (js/feedback.js): Button lädt, zeigt kurz „Gesendet“, dann Danke-Schritt.
+    // Spätestens nach 1,5 s geht es weiter, auch wenn das Speichern noch läuft oder scheitert (wie bisher nie blockieren).
+    var fb = window.flexoFeedback, btn = form.querySelector('button[type="submit"]'), finished = false;
+    function finish(){
+      if(finished) return;
+      finished = true;
+      if(!fb || !btn){ goTo(DONE); return; }
+      fb.buttonState(btn, 'success', 'Gesendet');
+      setTimeout(function(){ goTo(DONE); fb.buttonState(btn, null); btn.disabled = false; }, prefersReduced ? 0 : 650);
+    }
+    if(fb && btn){ btn.disabled = true; fb.buttonState(btn, 'loading'); }
     api.saveLead(payload).then(function(res){
-      if(!res.ok) return;
-      api.logVisitEvent('pc_abgeschickt');
-      api.notifyNewLead('polizzen');
-      api.trackMeta('Lead', {content_category: 'polizzen_check'});
-      api.sendConfirmationEmail(api.TEMPLATE_FUNNEL, {name: first, email: email, phone: tel, note: note});
-    });
-    goTo(DONE);
+      if(res.ok){
+        api.logVisitEvent('pc_abgeschickt');
+        api.notifyNewLead('polizzen');
+        api.trackMeta('Lead', {content_category: 'polizzen_check'});
+        api.sendConfirmationEmail(api.TEMPLATE_FUNNEL, {name: first, email: email, phone: tel, note: note});
+      }
+      finish();
+    }, finish);
+    setTimeout(finish, 1500);
   });
 })();

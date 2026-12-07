@@ -485,10 +485,11 @@ body:not(.funnel-active) .mobile-menu .cta-btn{margin:10px 0 0!important;min-hei
 .card.has-more.is-open:hover .card-toggle{background:var(--accent-soft);color:var(--accent);}
 .card.has-more:hover{border-color:color-mix(in srgb,var(--accent) 38%,transparent);}
 .card.has-more:focus-visible .card-toggle{background:var(--accent);border-color:var(--accent);color:#fff;}
-@media (hover:none){
-  .card.has-more{-webkit-tap-highlight-color:transparent;}
-  .card.has-more:active{transform:scale(.985);transition:transform .12s ease;}
-}
+/* Nachgeben beim Anklicken, am Desktop wie am Handy (beim Kippen mit der Maus bleibt die Neigung erhalten) */
+.card.has-more{-webkit-tap-highlight-color:transparent;}
+.card.has-more:active{transform:scale(.985);transition:transform .1s ease;}
+.mx .card.has-more.mx-tilting:active{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(-1px) scale(.985);}
+.reasons-grid.rx .card.has-more:active{transform:translateY(-1px) scale(.985);}
 /* „Warum man früh investieren“: Anheben beim Drüberfahren sofort statt träge (Einblend-Übergang dauert 1,15s) */
 .mx .reasons-grid.rx .card.in:hover{transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease,opacity .9s ease,filter .9s ease;}
 /* Polizzen-Check-Karte bei Leistungen: Button sichtbar, nicht erst nach dem Aufklappen */
@@ -496,3 +497,131 @@ body:not(.funnel-active) .mobile-menu .cta-btn{margin:10px 0 0!important;min-hei
 /* nicht aufklappbare Karten: ruhig */
 .card:not(.expandable):hover{transform:none;border-color:var(--border);}
 .band-light .card:not(.expandable):hover{box-shadow:0 1px 2px rgba(14,21,28,.04),0 14px 30px -22px rgba(20,40,80,.25);}
+
+/* ==== Feedback bei Interaktionen (ab 7.12.2026, Logik in js/feedback.js) ====
+   Abschnitte einzeln entfernbar. Erstgespräch-Fragebogen (body.funnel-active) bleibt unverändert. */
+
+/* 1. Nachgeben beim Drücken, einheitlicher Fokus-Ring */
+body:not(.funnel-active) :is(.cta-btn,.cookie-bar-actions button,nav.links button,.mobile-menu button,.mobile-nav-toggle,.seg button,.kc-chips button,.funnel-back,.funnel-note-toggle,.funnel-opt,.hero-search,.fb-copy){-webkit-tap-highlight-color:transparent;}
+body:not(.funnel-active) :is(.cookie-bar-actions button,nav.links button,.mobile-menu button,.seg button,.kc-chips button,.funnel-back,.funnel-note-toggle):active{transform:scale(.97);transition-duration:.08s;}
+/* Antworten im Fragebogen: nur ganz leicht */
+body:not(.funnel-active) .pc-band .funnel-opt:active{transform:scale(.99);transition-duration:.08s;}
+body:not(.funnel-active) .cta-btn:active{transform:scale(.97);filter:brightness(.93);box-shadow:0 6px 14px -10px var(--accent);transition-duration:.08s;}
+body:not(.funnel-active) .hero-search:active .hs-bar{transform:scale(.98);transition-duration:.08s;}
+body:not(.funnel-active) :is(button,a,[role="button"]):focus-visible{outline:2px solid var(--accent);outline-offset:3px;}
+body:not(.funnel-active) .hero-search:focus-visible{outline:none;}
+
+/* 2. Formulare: leuchtender Rand beim Tippen; grünes Häkchen, sobald E-Mail/Telefonnummer passt;
+      Fehler erst beim Abschicken, direkt am Feld */
+body:not(.funnel-active) .field{position:relative;}
+/* Felder nebeneinander (Telefon | E-Mail) nicht mitstrecken, wenn beim Nachbarn ein Fehlertext steht,
+   sonst rutscht das Häkchen (unten im Feld verankert) unter das Eingabefeld */
+body:not(.funnel-active) .field-pair{align-items:start;}
+body:not(.funnel-active) .field.is-valid input{padding-right:40px;}
+body:not(.funnel-active) .field.is-valid::after{
+  content:"";position:absolute;right:12px;bottom:12px;width:18px;height:18px;border-radius:50%;pointer-events:none;
+  background:#1F9A5E url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/11px no-repeat;
+  animation:fbCheckIn .28s cubic-bezier(.2,.8,.2,1) both;}
+@keyframes fbCheckIn{from{opacity:0;transform:scale(.5);}to{opacity:1;transform:none;}}
+body:not(.funnel-active) .field input,body:not(.funnel-active) .field textarea{transition:border-color .2s ease,box-shadow .2s ease;}
+body:not(.funnel-active) .field input:focus,body:not(.funnel-active) .field textarea:focus{
+  outline:none;border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 18%,transparent);}
+body:not(.funnel-active) .field.is-invalid input,body:not(.funnel-active) .field.is-invalid textarea{
+  border-color:var(--warn);box-shadow:0 0 0 4px color-mix(in srgb,var(--warn) 14%,transparent);}
+/* .field davor, damit „.contact-card p“ (Kontakt) Farbe und Abstand nicht überschreibt */
+.field .field-error{margin:6px 0 0;font-size:12.5px;line-height:1.4;font-weight:600;color:var(--warn);animation:fbIn .25s ease both;}
+.fb-shake input,.fb-shake textarea{animation:fbShake .38s cubic-bezier(.36,.07,.19,.97);}
+/* Buttons: laden, gesendet, Fehler */
+.cta-btn.is-loading{color:transparent!important;pointer-events:none;}
+.cta-btn.is-loading::before{content:"";position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;
+  border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;animation:fbSpin .7s linear infinite;}
+.cta-btn.is-success,.cta-btn.is-error{display:inline-flex;align-items:center;justify-content:center;gap:8px;pointer-events:none;}
+.cta-btn.is-success{background:#1F9A5E!important;box-shadow:0 10px 24px -12px #1F9A5E!important;animation:fbPop .38s cubic-bezier(.2,.8,.2,1);}
+.cta-btn.is-error{background:#D2513A!important;box-shadow:0 10px 24px -12px #D2513A!important;animation:fbShake .38s cubic-bezier(.36,.07,.19,.97);}
+.fb-btn-ico{display:inline-flex;width:18px;height:18px;}
+.fb-btn-ico svg{width:18px;height:18px;}
+
+/* 3. Polizzen-Check-Fragebogen: gewählte Antwort federt ganz leicht nach und bekommt ein Häkchen */
+.pc-band .funnel-opt.fb-pop{animation:fbPopSoft .28s ease-out;}
+.pc-band .funnel-opt::after{transition:width .2s ease,height .2s ease,background-color .2s ease,border-color .2s ease;}
+.pc-band .funnel-opt.selected::after{width:18px;height:18px;transform:none;border-color:var(--accent);
+  background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/11px no-repeat;}
+
+/* 4. Auswahl-Leisten: blaue Markierung gleitet statt zu springen */
+.seg.has-ind{position:relative;}
+.seg-ind{position:absolute;top:0;left:0;z-index:0;pointer-events:none;border-radius:var(--r-s);background:var(--accent);
+  box-shadow:0 8px 18px -10px var(--accent);
+  transition:transform .38s cubic-bezier(.2,.8,.2,1),width .38s cubic-bezier(.2,.8,.2,1),height .38s cubic-bezier(.2,.8,.2,1),opacity .2s ease;}
+.seg.has-ind button{position:relative;z-index:1;}
+.seg.has-ind button.on{background:transparent;box-shadow:none;}
+
+/* 5. KESt-Rechner: großer Betrag pulsiert bei Änderung, Regler-Knopf reagiert beim Anfassen */
+#kcTax.fb-bump{animation:fbBump .45s cubic-bezier(.2,.8,.2,1);transform-origin:left center;}
+.kest-calc input[type=range]:active::-webkit-slider-thumb{transform:scale(1.2);box-shadow:0 0 0 8px rgba(47,99,238,.16),0 6px 16px rgba(47,99,238,.45);}
+.kest-calc input[type=range]:active::-moz-range-thumb{transform:scale(1.2);box-shadow:0 0 0 8px rgba(47,99,238,.16),0 6px 16px rgba(47,99,238,.45);}
+.kest-calc input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 6px rgba(47,99,238,.25),0 6px 16px rgba(47,99,238,.45);}
+.kest-calc input[type=range]:focus-visible{box-shadow:none;outline:none;}
+
+/* 6. Seitenwechsel: neuer Navigationspunkt leuchtet kurz auf */
+nav.links button.fb-flash{animation:fbFlash .8s ease;}
+
+/* 7. Kontakt: E-Mail-Zeile zum Kopieren */
+.contact-info-list .row.fb-copy{cursor:pointer;margin:-8px;padding:8px;border-radius:var(--r-s);transition:background .2s ease,transform .12s ease;}
+.contact-info-list .row.fb-copy:hover{background:var(--surface-2);}
+.contact-info-list .row.fb-copy:active{transform:scale(.98);}
+.fb-copy-ico{margin-left:auto;align-self:center;display:flex;color:var(--muted);transition:color .2s ease;}
+.fb-copy-ico svg{width:18px;height:18px;}
+.contact-info-list .row.fb-copy:hover .fb-copy-ico{color:var(--accent);}
+.fb-toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom) + var(--cookie-bar-h,0px));z-index:10000;
+  display:flex;align-items:center;gap:10px;padding:11px 18px 11px 12px;border-radius:var(--r-s);
+  font-family:'Plus Jakarta Sans',sans-serif;font-size:14.5px;font-weight:600;color:#F3F6F5;
+  background:rgba(18,24,31,.86);-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);
+  border:1px solid rgba(255,255,255,.10);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 18px 40px -16px rgba(0,0,0,.6);
+  opacity:0;transform:translate(-50%,16px);pointer-events:none;transition:opacity .25s ease,transform .35s cubic-bezier(.2,.8,.2,1);}
+.fb-toast.on{opacity:1;transform:translate(-50%,0);}
+.fb-toast-ico{width:22px;height:22px;border-radius:50%;background:#1F9A5E;color:#fff;display:flex;align-items:center;justify-content:center;flex:none;}
+.fb-toast-ico svg{width:12px;height:12px;}
+
+/* 8. Cookie-Leiste gleitet nach unten weg */
+.cookie-bar.is-leaving .cookie-bar-inner{animation:fbCookieOut .3s cubic-bezier(.4,0,1,1) forwards;}
+
+@keyframes fbSpin{to{transform:rotate(360deg);}}
+@keyframes fbPop{0%{transform:scale(.97);}45%{transform:scale(1.025);}100%{transform:scale(1);}}
+@keyframes fbPopSoft{0%{transform:scale(.99);}100%{transform:scale(1);}}
+@keyframes fbShake{10%,90%{transform:translateX(-1px);}20%,80%{transform:translateX(2px);}30%,50%,70%{transform:translateX(-4px);}40%,60%{transform:translateX(4px);}}
+@keyframes fbIn{from{opacity:0;transform:translateY(-3px);}to{opacity:1;transform:none;}}
+@keyframes fbBump{0%{transform:scale(1);}35%{transform:scale(1.06);}100%{transform:scale(1);}}
+@keyframes fbFlash{0%{color:var(--accent);text-shadow:0 0 14px color-mix(in srgb,var(--accent) 70%,transparent);}100%{text-shadow:0 0 0 transparent;}}
+@keyframes fbCookieOut{to{opacity:0;transform:translateY(24px) scale(.98);}}
+@media (prefers-reduced-motion:reduce){
+  .fb-shake input,.fb-shake textarea,.cta-btn.is-success,.cta-btn.is-error,.pc-band .funnel-opt.fb-pop,#kcTax.fb-bump,nav.links button.fb-flash,.field .field-error,body:not(.funnel-active) .field.is-valid::after{animation:none;}
+  .seg-ind,.fb-toast{transition:none;}
+}
+
+/* ==== Cookie-Leiste im Glas-Look wie die Navigation (ab 7.12.2026) ====
+   Dunkles Glas, über hellen Flächen helles Glas (js/flow.js setzt .on-light). Beide Buttons gleich groß,
+   „Ablehnen“ ohne weißen Rand, als dezent getönte Fläche. Im Erstgespräch-Fragebogen bleibt die Leiste wie bisher. */
+body:not(.funnel-active) .cookie-bar-inner{
+  background:linear-gradient(180deg,rgba(34,43,56,.64),rgba(14,19,26,.56));
+  -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);
+  border:1px solid rgba(255,255,255,.10);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(255,255,255,.04),0 18px 44px -18px rgba(0,0,0,.75);
+  transition:background .35s ease,border-color .35s ease,box-shadow .35s ease;
+}
+body:not(.funnel-active) .cookie-bar-inner p{color:#CDD5D4;}
+body:not(.funnel-active) .cookie-bar-actions{gap:6px;}
+body:not(.funnel-active) .cookie-bar-actions button{border:0;transition:transform .15s ease,background .2s ease,color .2s ease;}
+body:not(.funnel-active) .cookie-bar-actions button:hover{filter:none;}
+body:not(.funnel-active) .cookie-bar-actions .cookie-btn-accept{background:var(--accent);color:#fff;box-shadow:0 10px 24px -12px var(--accent);}
+body:not(.funnel-active) .cookie-bar-actions .cookie-btn-accept:hover{background:color-mix(in srgb,var(--accent) 88%,#fff);}
+body:not(.funnel-active) .cookie-bar-actions .cookie-btn-reject{background:rgba(255,255,255,.09);color:#F3F6F5;box-shadow:inset 0 1px 0 rgba(255,255,255,.07);}
+body:not(.funnel-active) .cookie-bar-actions .cookie-btn-reject:hover{background:rgba(255,255,255,.15);}
+body:not(.funnel-active) .cookie-bar.on-light .cookie-bar-inner{
+  background:linear-gradient(180deg,rgba(255,255,255,.72),rgba(230,236,244,.58));border-color:rgba(255,255,255,.75);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(14,21,28,.05),0 18px 40px -18px rgba(20,40,80,.45);
+}
+body:not(.funnel-active) .cookie-bar.on-light .cookie-bar-inner p{color:#3B4852;}
+body:not(.funnel-active) .cookie-bar.on-light .cookie-link{color:#2F63EE;}
+body:not(.funnel-active) .cookie-bar.on-light .cookie-btn-accept{background:#2F63EE;box-shadow:0 10px 24px -12px #2F63EE;}
+body:not(.funnel-active) .cookie-bar.on-light .cookie-btn-reject{background:rgba(14,21,28,.07);color:#121B24;box-shadow:none;}
+body:not(.funnel-active) .cookie-bar.on-light .cookie-btn-reject:hover{background:rgba(14,21,28,.12);}
