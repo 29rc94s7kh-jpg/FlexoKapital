@@ -1606,6 +1606,23 @@
     {key:'schritt_9', label:'Kontaktschritt erreicht', sub:'Frage 8 beantwortet'},
     {key:'abgeschickt', label:'Abgeschickt', final:true}
   ];
+  // Polizzen-Check (#polizzen-check, ab 6.12.2026): eigener Fragebogen mit eigenen Ereignissen ("pc_…").
+  // Wird gezeigt bei Version "Polizzen-Check" oder automatisch, wenn eine Polizzen-Check-Anzeige(ngruppe) gewählt ist.
+  var FUNNEL_STEPS_PC = [
+    {key:'pc_seite', label:'Seite geöffnet', sub:'#polizzen-check'},
+    {key:'pc_gesehen', label:'Fragebogen gesehen'},
+    {key:'pc_gestartet', label:'Anliegen beantwortet', sub:'Frage 1'},
+    {key:'pc_vertragsart', label:'Vertragsart beantwortet'},
+    {key:'pc_seit', label:'„Seit wann?“ beantwortet'},
+    {key:'pc_kontakt', label:'Ablauf beantwortet', sub:'Kontaktschritt erreicht'},
+    {key:'pc_nummer_start', label:'Nummer angefangen', sub:'mind. 3 Ziffern', optional:true, share:true},
+    {key:'pc_abgeschickt', label:'Abgeschickt', final:true}
+  ];
+  var PC_FLOOR = new Date('2026-12-05T23:00:00Z');
+  function funnelIsPc(filter){
+    if(funnelVersion.value === 'pc') return true;
+    return (filter.indexOf('as:') === 0 || filter.indexOf('ad:') === 0) && /Polizzen-Check/i.test(filter);
+  }
   var FUNNEL_STEPS = FUNNEL_STEPS_V2;
   var funnelVersion = document.getElementById('funnelVersion');
   // Zeitpunkte der Umstellungen = erstes Ereignis der jeweiligen Version (null = noch keins)
@@ -1621,6 +1638,7 @@
   function funnelSinceFor(days){
     var d = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
     if(funnelVersion.value === 'v4' && d < V4_FLOOR) d = V4_FLOOR;
+    if(funnelVersion.value === 'pc' && d < PC_FLOOR) d = PC_FLOOR;
     return d;
   }
   var funnelRange = document.getElementById('funnelRange');
@@ -1655,7 +1673,7 @@
     var v = funnelVersion.value;
     var t = tsToDate(d.t);
     if(!t) return false;
-    if(v === 'v4') return true; // Zuordnung über den Marker "f4_version", siehe renderFunnel()
+    if(v === 'v4' || v === 'pc') return true; // Zuordnung über die Marker "f4_version" bzw. "pc_seite", siehe renderFunnel()
     if(v === 'v3') return !!funnelV3Start && t >= funnelV3Start;
     if(v === 'v2') return !!funnelV2Start && t >= funnelV2Start && (!funnelV3Start || t < funnelV3Start);
     return !funnelV2Start || t < funnelV2Start;
@@ -1717,20 +1735,25 @@
     if(funnelVersion.value === 'ab'){ renderFunnelAB(filter); return; }
     // Besuche aus Variante B (Kontaktdaten zuerst) gehören nicht in den normalen Trichter.
     // Besuche mit Ergebnis-Kontaktschritt (Marker f4_version) zählen nur in v4, nicht in v3.
-    var bVisits = {}, f4Visits = {}, f4Start = null;
+    var bVisits = {}, f4Visits = {}, f4Start = null, pcVisits = {};
+    var isPc = funnelIsPc(filter);
     funnelDocs.forEach(function(d){
       if(d.e === 'ab_B') bVisits[d.v] = 1;
+      if(d.e === 'pc_seite' || d.e === 'pc_gesehen') pcVisits[d.v] = 1;
       if(d.e === 'f4_version'){ f4Visits[d.v] = 1; var ft = tsToDate(d.t); if(ft && (!f4Start || ft < f4Start)) f4Start = ft; }
     });
-    var isV4 = funnelVersion.value === 'v4';
-    FUNNEL_STEPS = funnelVersion.value === 'v1' ? FUNNEL_STEPS_V1 : (isV4 ? FUNNEL_STEPS_V4 : (funnelVersion.value === 'v3' ? FUNNEL_STEPS_V3 : FUNNEL_STEPS_V2));
+    var isV4 = !isPc && funnelVersion.value === 'v4';
+    FUNNEL_STEPS = isPc ? FUNNEL_STEPS_PC : funnelVersion.value === 'v1' ? FUNNEL_STEPS_V1 : (isV4 ? FUNNEL_STEPS_V4 : (funnelVersion.value === 'v3' ? FUNNEL_STEPS_V3 : FUNNEL_STEPS_V2));
     var visitsByStep = {};
     var inVersion = 0;
     FUNNEL_STEPS.forEach(function(st){ visitsByStep[st.key] = {}; });
     funnelDocs.forEach(function(d){
       if(!funnelMatches(d, filter) || !funnelInVersion(d)) return;
-      if(funnelVersion.value === 'v3' && (bVisits[d.v] || f4Visits[d.v])) return;
-      if(isV4 && !f4Visits[d.v]) return;
+      if(isPc){ if(!pcVisits[d.v]) return; }
+      else {
+        if(funnelVersion.value === 'v3' && (bVisits[d.v] || f4Visits[d.v])) return;
+        if(isV4 && !f4Visits[d.v]) return;
+      }
       inVersion++;
       if(visitsByStep[d.e]) visitsByStep[d.e][d.v] = 1;
     });
@@ -1758,6 +1781,12 @@
     });
     funnelRows.innerHTML = html;
     var seen = counts[1], done = counts[counts.length - 1];
+    if(isPc){
+      funnelFoot.textContent = inVersion
+        ? ('Polizzen-Check-Fragebogen' + (funnelVersion.value === 'pc' ? '' : ' (automatisch, weil eine Polizzen-Check-Anzeige gewählt ist)') + '. Abschlussquote ab „Fragebogen gesehen“: ' + (seen ? Math.round(done / seen * 1000) / 10 : 0) + ' %. Graue Zeile: Anteil am Kontaktschritt. „Seite geöffnet“ enthält auch Metas Prüfbesuche direkt nach dem Anlegen einer Anzeige.')
+        : 'Noch keine Polizzen-Check-Daten im gewählten Zeitraum.';
+      return;
+    }
     var sw = isV4 ? f4Start : (funnelVersion.value === 'v3' ? funnelV3Start : funnelV2Start);
     var since = sw ? ' (Umstellung: ' + formatDay(sw) + ')' : '';
     funnelFoot.textContent = inVersion
