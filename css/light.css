@@ -320,7 +320,7 @@ body:not(.funnel-active) header::before{
   background:linear-gradient(180deg,rgba(18,24,31,.74),rgba(12,17,22,.64));
   -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);
   box-shadow:inset 0 -1px 0 rgba(255,255,255,.06);
-  transition:top .3s cubic-bezier(.2,.8,.2,1),left .3s cubic-bezier(.2,.8,.2,1),right .3s cubic-bezier(.2,.8,.2,1),
+  transition:top .3s cubic-bezier(.2,.8,.2,1),bottom .3s cubic-bezier(.2,.8,.2,1),left .3s cubic-bezier(.2,.8,.2,1),right .3s cubic-bezier(.2,.8,.2,1),
     border-radius .3s cubic-bezier(.2,.8,.2,1),background .3s ease,box-shadow .3s ease,border-color .3s ease;
 }
 body:not(.funnel-active) header.scrolled::before{
@@ -329,7 +329,7 @@ body:not(.funnel-active) header.scrolled::before{
   background:linear-gradient(180deg,rgba(34,43,56,.56),rgba(14,19,26,.48));
   box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(255,255,255,.04),0 18px 40px -18px rgba(0,0,0,.7);
 }
-body:not(.funnel-active) header.scrolled .nav-row{padding-top:15px;padding-bottom:7px;}
+body:not(.funnel-active) header.scrolled .nav-row{padding-top:16px;padding-bottom:16px;}
 /* über einer hellen Fläche: helles Glas, dunkle Schrift */
 body:not(.funnel-active) header.on-light{
   color:#121B24;--text:#121B24;--text-dim:#3B4852;--muted:#5B6972;
@@ -399,19 +399,25 @@ body:not(.funnel-active) .cookie-bar-inner{padding:5px 5px 5px 18px;}
   body:not(.funnel-active) .cookie-bar-inner{padding:14px 5px 5px;}
   body:not(.funnel-active) .cookie-bar-inner > :first-child{padding:0 8px;}
 }
-/* Glas-Navigation: Button rechts sitzt oben, rechts und unten genau 6px vom Glasrand */
+/* Glas-Navigation: Button rechts sitzt oben, rechts und unten genau 6px vom Glasrand.
+   Ab 8.12.2026: Die Kopfzeile bleibt beim Wechsel zur Glas-Leiste gleich hoch (Inhalt 16px oben/unten wie
+   ungescrollt), nur die Glasfläche zieht sich zusammen: oben 10px, unten 11px, damit der Button oben und
+   unten genau 6px vom Glasrand sitzt.
+   Vorher wurde die Kopfzeile 12px niedriger, der Browser hat die Scroll-Position nachgezogen und die Leiste
+   ist an der Schwelle hin- und hergesprungen. */
 body:not(.funnel-active) header.scrolled::before{
+  top:10px;bottom:11px;
   left:max(10px,calc((100% - 1320px) / 2 + 10px));right:max(18px,calc((100% - 1320px) / 2 + 18px));
   border-radius:var(--r-m);
 }
-body:not(.funnel-active) header.scrolled .nav-row{padding-top:14px;padding-bottom:6px;}
+body:not(.funnel-active) header.scrolled .nav-row{padding-top:16px;padding-bottom:16px;}
 /* ==== Handy-Menü (ab 7.12.2026): gleiche Formensprache wie die restliche Website ====
    Offen ist das Menü immer eine schwebende Glas-Karte (18px), auch ganz oben auf der Seite.
    Die Links sind abgerundete Zeilen (12px), die wie der große Button 6px vom Glasrand sitzen (12 + 6 = 18).
    Aktive Seite blau hinterlegt mit Punkt, die übrigen mit kleinem Pfeil. Keine Trennlinien mehr.
    Glas fast deckend, damit die Links über hellen und dunklen Flächen gut lesbar bleiben. */
 body:not(.funnel-active) header:has(.mobile-menu.open)::before{
-  top:8px;left:max(10px,calc((100% - 1320px) / 2 + 10px));right:max(18px,calc((100% - 1320px) / 2 + 18px));
+  top:8px;bottom:0;left:max(10px,calc((100% - 1320px) / 2 + 10px));right:max(18px,calc((100% - 1320px) / 2 + 18px));
   border-radius:var(--r-m);border-color:rgba(255,255,255,.10);
   background:linear-gradient(180deg,rgba(24,31,41,.95),rgba(12,17,22,.93));
   box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 28px 60px -24px rgba(0,0,0,.8);

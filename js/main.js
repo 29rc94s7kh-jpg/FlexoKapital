@@ -118,8 +118,14 @@
 
   // ---- header: sticky scroll state ----
   var headerEl = document.querySelector('header');
+  // Ab 8.12.2026 mit Abstand zwischen Ein- (über 12px) und Ausschalten (unter 4px), damit die Leiste beim
+  // ganz leichten Scrollen nicht hin- und herspringt.
+  var headerScrolled = false;
   function onScroll(){
-    headerEl.classList.toggle('scrolled', window.scrollY > 8);
+    var y = window.scrollY;
+    if(!headerScrolled && y > 12) headerScrolled = true;
+    else if(headerScrolled && y < 4) headerScrolled = false;
+    headerEl.classList.toggle('scrolled', headerScrolled);
   }
   window.addEventListener('scroll', onScroll, {passive:true});
   onScroll();

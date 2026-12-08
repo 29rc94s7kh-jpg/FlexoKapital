@@ -102,11 +102,25 @@
     seen.observe(stage);
   }
 
-  var startBtn = document.getElementById('pcStartBtn');
-  if(startBtn) startBtn.addEventListener('click', function(){
+  function scrollToForm(){
     var target = document.getElementById('pcFragebogen') || stage;
     target.scrollIntoView({behavior: prefersReduced ? 'auto' : 'smooth', block:'start'});
-  });
+  }
+  var startBtn = document.getElementById('pcStartBtn');
+  if(startBtn) startBtn.addEventListener('click', scrollToForm);
+
+  // Direkter Einstieg auf #polizzen-check (z. B. über die Anzeige, ab 8.12.2026): gleich zum Fragebogen
+  // scrollen. Nur beim ersten Laden der Seite – wer innerhalb der Website zum Polizzen-Check wechselt
+  // (Navigation, Leistungen-Karte), landet wie bisher oben und liest zuerst. Scrollt jemand schon selbst,
+  // passiert nichts.
+  if(/^#polizzen-check(?:$|[?&])/.test(location.hash)){
+    var userMoved = false;
+    var markMoved = function(){ userMoved = true; };
+    ['wheel', 'touchmove', 'keydown'].forEach(function(t){ window.addEventListener(t, markMoved, {once: true, passive: true}); });
+    var autoScroll = function(){ if(!userMoved && !page.hidden && window.scrollY < 40) scrollToForm(); };
+    var fontsReady = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+    fontsReady.then(function(){ setTimeout(autoScroll, 400); });
+  }
   // Button in der Leistungen-Karte: nur die Seite wechseln, die Karte nicht zuklappen
   document.querySelectorAll('.pc-card-link').forEach(function(b){
     b.addEventListener('click', function(e){ e.stopPropagation(); });
