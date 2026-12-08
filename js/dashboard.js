@@ -58,6 +58,17 @@
     if(/%[0-9A-Fa-f]{2}/.test(s)){ try{ s = decodeURIComponent(s); }catch(e){} }
     return s.replace(/\+/g, ' ').replace(/\s+/g, ' ').trim();
   }
+  // Meta übergibt bei der kopierten Whiteboard-Anzeige von Kampagne 04 noch den alten Namen aus Kampagne 03.
+  // 03 ist seit 8.12.2026 ca. 12:00 pausiert, 04 läuft ab 15:33 -> ab 8.12. 15:00 gehört der Name zu 04.
+  var AD_RENAMES = [
+    {from: 'Whiteboard - Ad 05.12.2026', to: 'Whiteboard - Ad 07.12.2026', ab: new Date('2026-12-08T15:00:00+01:00')}
+  ];
+  function adNameAt(ad, t){
+    var s = normAdName(ad);
+    if(!s || !t) return s;
+    for(var i = 0; i < AD_RENAMES.length; i++){ var r = AD_RENAMES[i]; if(s === r.from && t >= r.ab) return r.to; }
+    return s;
+  }
   function adsetOfAd(ad){
     ad = normAdName(ad);
     if(!ad) return '';
@@ -1780,7 +1791,7 @@
       funnelDocs = snap.docs.map(function(doc){
         var d = doc.data();
         // ältere Einträge: "B+-+Ad+01.10.2026" und "B - Ad 01.10.2026" als dieselbe Anzeige zählen
-        if(d.ad) d.ad = normAdName(d.ad);
+        if(d.ad) d.ad = adNameAt(d.ad, tsToDate(d.t));
         return d;
       });
       funnelLoadedSince = sinceDate;
@@ -1817,7 +1828,8 @@
     db.collection('funnel_events').where('e', 'in', ['abgeschickt', 'pc_abgeschickt']).get().then(function(snap){
       submitEvents = snap.docs.map(function(doc){
         var d = doc.data();
-        return { t: tsToDate(d.t), ad: d.ad ? normAdName(d.ad) : '', src: d.src || '', e: d.e };
+        var t = tsToDate(d.t);
+        return { t: t, ad: d.ad ? adNameAt(d.ad, t) : '', src: d.src || '', e: d.e };
       }).filter(function(e){ return e.t; });
       matchAttribution();
       if(sourceFilter && sourceFilter.value.indexOf('as:') === 0) renderTable(allLeadDocs);

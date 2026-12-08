@@ -23,6 +23,17 @@ export function normAdName(ad) {
   if (/%[0-9A-Fa-f]{2}/.test(s)) { try { s = decodeURIComponent(s); } catch (e) {} }
   return s.replace(/\+/g, ' ').replace(/\s+/g, ' ').trim();
 }
+// Meta übergibt bei der kopierten Whiteboard-Anzeige von Kampagne 04 noch den alten Namen aus Kampagne 03.
+// 03 ist seit 8.12.2026 ca. 12:00 pausiert, 04 läuft ab 15:33 -> ab 8.12. 15:00 gehört der Name zu 04.
+const AD_RENAMES = [
+  { from: 'Whiteboard - Ad 05.12.2026', to: 'Whiteboard - Ad 07.12.2026', ab: new Date('2026-12-08T15:00:00+01:00') }
+];
+export function adNameAt(ad, t) {
+  const s = normAdName(ad);
+  if (!s || !t) return s;
+  for (const r of AD_RENAMES) if (s === r.from && t >= r.ab) return r.to;
+  return s;
+}
 export function adsetOfAd(ad) {
   ad = normAdName(ad);
   if (!ad) return '';
@@ -80,7 +91,7 @@ async function loadLeads(tok) {
     if (extra && extra.answers) { d.data.answers = Object.assign({}, d.data.answers || {}, extra.answers); d.data.answersPending = false; }
   });
   // Zuordnung Lead -> Anzeige: Ereignis "abgeschickt" höchstens 2 Minuten neben dem Eingang
-  const evs = submits.map(function (s) { return { t: toDate(s.data.t), ad: normAdName(s.data.ad), src: s.data.src || '', e: s.data.e }; }).filter(function (e) { return e.t; });
+  const evs = submits.map(function (s) { const t = toDate(s.data.t); return { t: t, ad: adNameAt(s.data.ad, t), src: s.data.src || '', e: s.data.e }; }).filter(function (e) { return e.t; });
   const pairs = [];
   leads.forEach(function (d) {
     // Fragebogen-Leads über "abgeschickt", Polizzen-Check-Leads (ab 6.12.2026) über "pc_abgeschickt"
@@ -136,7 +147,7 @@ async function funnel(tok, a) {
   const where = [];
   if (r.since) where.push(['t', '>=', r.since]);
   if (r.until) where.push(['t', '<', r.until]);
-  const rows = await runQuery(tok, { collection: 'funnel_events', where: where, select: ['v', 'e', 'ad', 'src', 'dev'] });
+  const rows = await runQuery(tok, { collection: 'funnel_events', where: where, select: ['v', 'e', 'ad', 'src', 'dev', 't'] });
   const gruppe = a.gruppe || 'anzeigengruppe';
   const visits = {};
   rows.forEach(function (row) {
@@ -144,7 +155,7 @@ async function funnel(tok, a) {
     let v = visits[d.v];
     if (!v) v = visits[d.v] = { ad: '', src: '', dev: '', e: {} };
     v.e[d.e] = 1;
-    if (d.ad && !v.ad) v.ad = normAdName(d.ad);
+    if (d.ad && !v.ad) v.ad = adNameAt(d.ad, toDate(d.t));
     if (d.src && !v.src) v.src = d.src;
     if (d.dev && !v.dev) v.dev = d.dev;
   });
