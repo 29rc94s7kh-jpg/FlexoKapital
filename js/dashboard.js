@@ -44,6 +44,10 @@
   // genau eine Anzeigengruppe, und der Anzeigenname verrät, zu welcher sie gehört.
   // Neue Anzeigengruppe = neue Zeile ganz oben. Anzeigennamen eindeutig halten ("Name - Ad Datum").
   var ADSET_RULES = [
+    // Kampagne 04 (ab 7.12.2026): fairer Test, eine Anzeigengruppe pro Anzeige mit festem Budget
+    {name: '04 - H 07.12.2026', test: /^H - Ad 07\.12\.2026$/},
+    {name: '04 - Whiteboard 07.12.2026', test: /^Whiteboard - Ad 07\.12\.2026$/},
+    {name: '04 - B-neu 07.12.2026', test: /^B-neu - Ad 07\.12\.2026$/},
     {name: '03 - Adset Zwischending 05.12.2026', test: /- Ad 05\.12\.2026$/},
     {name: '02 - Adset Kontaktschritt 28.11.2026', test: /- Ad (28|30)\.11\.2026( \(Kontaktschritt\))?$/},
     {name: '01 - Adset 01.10.2026', test: /- Ad (01\.10|15\.11|18\.11)\.2026$/}
