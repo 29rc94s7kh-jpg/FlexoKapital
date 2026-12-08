@@ -75,13 +75,63 @@
     for(var i = 0; i < ADSET_RULES.length; i++){ if(ADSET_RULES[i].test.test(ad)) return ADSET_RULES[i].name; }
     return '';
   }
-  // Optionen "Anzeigengruppe: …" in der Reihenfolge von ADSET_RULES; onlyThese = {name: 1} schränkt auf vorhandene ein
-  function adsetOptionsHtml(onlyThese){
-    return ADSET_RULES.filter(function(r){ return !onlyThese || onlyThese[r.name]; }).map(function(r){
-      return '<option value="as:' + escapeHtml(r.name).replace(/"/g, '&quot;') + '">Anzeigengruppe: ' + escapeHtml(r.name) + '</option>';
-    }).join('');
+  // ---- Quellen-Auswahl nach Kampagne und Anzeige (ab 8.12.2026) ----
+  // Anzeigengruppen sagen nichts extra aus: bis 03 genau eine Gruppe pro Kampagne, ab 04 genau eine Anzeige pro Gruppe.
+  // Kampagne = Nummer vorne am Namen der Anzeigengruppe aus ADSET_RULES. Neue Kampagne = neue Zeile ganz oben.
+  // Der Connector für Claude (worker/mcp.js) zählt weiter nach Anzeigengruppen – daran hängen die geplanten Berichte.
+  var CAMPAIGNS = [
+    {nr: '04', name: 'Fairer Test', zeit: 'ab 8.12.'},
+    {nr: '03', name: 'Zwischending', zeit: '5.–8.12.'},
+    {nr: '02', name: 'Kontaktschritt', zeit: '28.11.–5.12.'},
+    {nr: '01', name: 'Leads', zeit: '26.10.–28.11.'}
+  ];
+  var SRC_ORDER = ['direkt', 'meta', 'instagram', 'facebook', 'google', 'email', 'andere', 'test'];
+  var SRC_LABELS = {direkt: 'Direkt (ohne Link)', meta: 'Meta, Anzeige unbekannt', instagram: 'Instagram', facebook: 'Facebook',
+    google: 'Google', email: 'E-Mail', andere: 'Andere Websites', test: 'Test'};
+  function campaignOfAd(ad){ var as = adsetOfAd(ad); return as ? as.split(' ')[0] : ''; }
+  // Kurzname in der Liste: "Whiteboard - Ad 07.12.2026" -> "Whiteboard", "H - Ad 28.11.2026 (Kontaktschritt)" -> "H"
+  function adShortName(ad){ return normAdName(ad).replace(/ \(Kontaktschritt\)$/, '').replace(/ - Ad \d{2}\.\d{2}\.\d{4}$/, ''); }
+  function adDay(ad){ var m = normAdName(ad).match(/(\d{2})\.(\d{2})\.\d{4}/); return m ? m[1] + '.' + m[2] + '.' : ''; }
+  function optHtml(value, label){ return '<option value="' + escapeHtml(value).replace(/"/g, '&quot;') + '">' + escapeHtml(label) + '</option>'; }
+  // adNames = {Anzeigenname: 1} -> je Kampagne eine Gruppe mit "Ganze Kampagne" und ihren Anzeigen (nur, was vorkommt)
+  function campaignOptionsHtml(adNames){
+    var html = '';
+    CAMPAIGNS.forEach(function(c){
+      var ads = Object.keys(adNames).filter(function(a){ return campaignOfAd(a) === c.nr; });
+      if(!ads.length) return;
+      var shorts = {};
+      ads.forEach(function(a){ var k = adShortName(a); shorts[k] = (shorts[k] || 0) + 1; });
+      ads.sort(function(a, b){ return adShortName(a).localeCompare(adShortName(b), 'de') || a.localeCompare(b); });
+      html += '<optgroup label="' + escapeHtml('Kampagne ' + c.nr + ' · ' + c.name + ' (' + c.zeit + ')') + '">';
+      html += optHtml('camp:' + c.nr, 'Ganze Kampagne ' + c.nr);
+      ads.forEach(function(a){ var k = adShortName(a); html += optHtml('ad:' + a, k + (shorts[k] > 1 ? ' (' + adDay(a) + ')' : '')); });
+      html += '</optgroup>';
+    });
+    return html;
   }
-  if(sourceFilter) sourceFilter.insertAdjacentHTML('beforeend', adsetOptionsHtml());
+  // Passt eine Anzeige zum Filter "camp:04" / "ad:Name" (/ "as:Gruppe", alt)?
+  function isAdFilter(f){ return f.indexOf('camp:') === 0 || f.indexOf('ad:') === 0 || f.indexOf('as:') === 0; }
+  function adFilterMatches(filter, ad){
+    if(filter.indexOf('camp:') === 0) return !!ad && campaignOfAd(ad) === filter.slice(5);
+    if(filter.indexOf('ad:') === 0) return !!ad && normAdName(ad) === filter.slice(3);
+    if(filter.indexOf('as:') === 0) return !!ad && adsetOfAd(ad) === filter.slice(3);
+    return false;
+  }
+  function setSelectOptions(select, html){
+    var current = select.value;
+    select.innerHTML = html;
+    select.value = Array.prototype.some.call(select.options, function(o){ return o.value === current; }) ? current : 'alle';
+  }
+  // Leads: Art der Anfrage + Kampagnen/Anzeigen, aus denen es Leads gibt (Zuordnung siehe matchAttribution)
+  function fillLeadSourceOptions(){
+    if(!sourceFilter) return;
+    var ads = {};
+    Object.keys(leadAttribution).forEach(function(id){ var a = leadAttribution[id]; if(a && a.ad && campaignOfAd(a.ad)) ads[a.ad] = 1; });
+    setSelectOptions(sourceFilter, optHtml('alle', 'Alle Quellen')
+      + '<optgroup label="Art der Anfrage">' + optHtml('erstgespraech_funnel', 'Erstgespräch-Fragebogen')
+      + optHtml('polizzen_check', 'Polizzen-Check') + optHtml('kontakt', 'Kontaktformular') + '</optgroup>'
+      + campaignOptionsHtml(ads));
+  }
 
   // ---- Schalter "Polizzen-Check" in der Leiste (ab 7.12.2026): Lead-Tabelle nur mit diesen Anfragen ----
   // Aus = alle Leads wie bisher. Gemerkt pro Gerät.
@@ -771,9 +821,9 @@
       if(sourceVal === 'erstgespraech_funnel' && !isFunnel) return false;
       if(sourceVal === SRC_POLIZZEN && !isPolizzen(lead)) return false;
       if(sourceVal === 'kontakt' && (isFunnel || isPolizzen(lead))) return false;
-      if(sourceVal.indexOf('as:') === 0){
+      if(isAdFilter(sourceVal)){
         var at = (isFunnel || isPolizzen(lead)) ? leadAttribution[docId] : null;
-        if(!at || adsetOfAd(at.ad) !== sourceVal.slice(3)) return false;
+        if(!at || !adFilterMatches(sourceVal, at.ad)) return false;
       }
     }
 
@@ -1649,24 +1699,30 @@
 
   function funnelMatches(d, filter){
     if(filter === 'alle') return true;
+    if(isAdFilter(filter)) return adFilterMatches(filter, d.ad);
+    if(filter.indexOf('noad:') === 0) return !campaignOfAd(d.ad) && d.ad !== 'link_in_bio' && (d.src || 'direkt') === filter.slice(5);
     if(filter.indexOf('src:') === 0) return (d.src || '') === filter.slice(4);
-    if(filter.indexOf('ad:') === 0) return (d.ad || '') === filter.slice(3);
-    if(filter.indexOf('as:') === 0) return adsetOfAd(d.ad) === filter.slice(3);
     if(filter.indexOf('dev:') === 0) return (d.dev || '') === filter.slice(4);
     return true;
   }
 
+  // Kampagnen mit ihren Anzeigen, dann Besuche ohne (erkennbare) Anzeige nach Herkunft, dann Gerät.
+  // Unbekannte Anzeigennamen (Meta-Vorschau "{{ad.name}}", "--sanitized--", IDs) zählen als "Meta, Anzeige unbekannt".
   function fillFunnelSourceOptions(){
-    var current = funnelSource.value;
-    var srcs = {}, ads = {}, adsets = {};
-    funnelDocs.forEach(function(d){ if(d.src) srcs[d.src] = 1; if(d.ad){ ads[d.ad] = 1; var as = adsetOfAd(d.ad); if(as) adsets[as] = 1; } });
-    var html = '<option value="alle">Alle Quellen</option>';
-    Object.keys(srcs).sort().forEach(function(k){ html += '<option value="src:'+escapeHtml(k).replace(/"/g,'&quot;')+'">Quelle: '+escapeHtml(k)+'</option>'; });
-    html += adsetOptionsHtml(adsets);
-    Object.keys(ads).sort().forEach(function(k){ html += '<option value="ad:'+escapeHtml(k).replace(/"/g,'&quot;')+'">Anzeige: '+escapeHtml(k)+'</option>'; });
-    html += '<option value="dev:mobil">Gerät: mobil</option><option value="dev:desktop">Gerät: desktop</option>';
-    funnelSource.innerHTML = html;
-    if(Array.prototype.some.call(funnelSource.options, function(o){ return o.value === current; })) funnelSource.value = current;
+    var ads = {}, noAd = {}, bio = false;
+    funnelDocs.forEach(function(d){
+      if(d.ad === 'link_in_bio'){ bio = true; return; }
+      if(d.ad && campaignOfAd(d.ad)){ ads[d.ad] = 1; return; }
+      noAd[d.src || 'direkt'] = 1;
+    });
+    var other = Object.keys(noAd).sort(function(a, b){
+      var ia = SRC_ORDER.indexOf(a), ib = SRC_ORDER.indexOf(b);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
+    }).map(function(k){ return optHtml('noad:' + k, SRC_LABELS[k] || k); });
+    if(bio) other.splice(Math.min(2, other.length), 0, optHtml('ad:link_in_bio', 'Instagram-Bio'));
+    setSelectOptions(funnelSource, optHtml('alle', 'Alle Quellen') + campaignOptionsHtml(ads)
+      + (other.length ? '<optgroup label="Ohne Anzeige">' + other.join('') + '</optgroup>' : '')
+      + '<optgroup label="Gerät">' + optHtml('dev:mobil', 'Mobil') + optHtml('dev:desktop', 'Desktop') + '</optgroup>');
   }
 
   function funnelInVersion(d){
@@ -1861,7 +1917,7 @@
         return { t: t, ad: d.ad ? adNameAt(d.ad, t) : '', src: d.src || '', e: d.e };
       }).filter(function(e){ return e.t; });
       matchAttribution();
-      if(sourceFilter && sourceFilter.value.indexOf('as:') === 0) renderTable(allLeadDocs);
+      if(sourceFilter && isAdFilter(sourceFilter.value)) renderTable(allLeadDocs);
       renderQuality();
     }).catch(function(err){
       console.error('Anzeigen-Zuordnung konnte nicht geladen werden:', err);
@@ -1893,6 +1949,7 @@
       used[p.i] = true;
       leadAttribution[p.id] = { ad: submitEvents[p.i].ad, src: submitEvents[p.i].src };
     });
+    fillLeadSourceOptions();
   }
   function leadAdKey(doc){
     var lead = doc.data();
@@ -1903,16 +1960,13 @@
     return a.ad ? 'ad:' + a.ad : '__none';
   }
   function fillQualitySourceOptions(){
-    var current = qualitySource.value || 'alle';
     var ads = {};
-    var adsets = {};
-    allLeadDocs.forEach(function(doc){ var k = leadAdKey(doc); if(k.indexOf('ad:') === 0){ ads[k.slice(3)] = 1; var as = adsetOfAd(k.slice(3)); if(as) adsets[as] = 1; } });
-    var html = '<option value="alle">Alle Quellen</option><option value="typ:funnel">Fragebogen</option><option value="typ:kontakt">Kontaktformular</option><option value="typ:polizzen">Polizzen-Check</option>';
-    html += adsetOptionsHtml(adsets);
-    Object.keys(ads).sort().forEach(function(k){ html += '<option value="ad:' + escapeHtml(k).replace(/"/g, '&quot;') + '">Anzeige: ' + escapeHtml(k) + '</option>'; });
-    html += '<option value="__none">Fragebogen ohne Anzeige</option><option value="__unknown">Fragebogen, Anzeige unbekannt</option>';
-    qualitySource.innerHTML = html;
-    if(Array.prototype.some.call(qualitySource.options, function(o){ return o.value === current; })) qualitySource.value = current;
+    allLeadDocs.forEach(function(doc){ var a = leadAttribution[doc.id]; if(a && a.ad && campaignOfAd(a.ad)) ads[a.ad] = 1; });
+    setSelectOptions(qualitySource, optHtml('alle', 'Alle Quellen')
+      + '<optgroup label="Art der Anfrage">' + optHtml('typ:funnel', 'Erstgespräch-Fragebogen') + optHtml('typ:polizzen', 'Polizzen-Check')
+      + optHtml('typ:kontakt', 'Kontaktformular') + '</optgroup>'
+      + campaignOptionsHtml(ads)
+      + '<optgroup label="Sonstiges">' + optHtml('__none', 'Fragebogen ohne Anzeige') + optHtml('__unknown', 'Fragebogen, Anzeige unbekannt') + '</optgroup>');
   }
   function qualityMatches(doc, filter){
     if(filter === 'alle') return true;
@@ -1920,7 +1974,7 @@
     if(filter === 'typ:funnel') return lead.source === 'erstgespraech_funnel';
     if(filter === 'typ:kontakt') return lead.source !== 'erstgespraech_funnel' && !isPolizzen(lead);
     if(filter === 'typ:polizzen') return isPolizzen(lead);
-    if(filter.indexOf('as:') === 0){ var a = leadAttribution[doc.id]; return !!a && adsetOfAd(a.ad) === filter.slice(3); }
+    if(isAdFilter(filter)){ var a = leadAttribution[doc.id]; return !!a && adFilterMatches(filter, a.ad); }
     return leadAdKey(doc) === filter;
   }
   function pct(a, b){ return b > 0 ? Math.round(a / b * 100) + ' %' : '–'; }
