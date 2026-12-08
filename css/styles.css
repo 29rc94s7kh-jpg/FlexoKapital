@@ -822,3 +822,37 @@ body.funnel-active .funnel-contact-step .field.is-invalid input,
 body.funnel-active .funnel-contact-step .field.is-invalid textarea{border-color:#A3372A;box-shadow:0 0 0 4px rgba(163,55,42,.12);}
 body.funnel-active .funnel-contact-step .field .field-error{color:#A3372A;}
 @media (prefers-reduced-motion:reduce){ body.funnel-active .funnel-contact-step .field.is-valid::after{animation:none;} }
+
+/* ============================================================
+   Cookie-Abfrage ab 8.12.2026 (Recherche Zustimmungsrate, Projekt-Doku flexokapital-cookie-zustimmung)
+   - Beide Buttons gleich gestaltet: Österreich (BVwG/DSB zu ORF) verlangt gleichwertige Optionen,
+     ein hervorgehobenes „Akzeptieren“ neben blassem „Ablehnen“ gilt als unzulässig.
+   - Leiste: Frage fett als erster Satz, Nutzen-Satz nur im Fenster.
+   - Fenster (Erstgespräch und Polizzen-Check, nach der ersten Antwort): über id, damit die Glas-Regeln der Leiste nicht greifen.
+   Vorher: backups/cookie_zustimmung_*
+   ============================================================ */
+/* Ab 8.12.2026 abends (Raphael): „Akzeptieren“ hervorgehoben und zuerst, „Nur notwendige“ dezent darunter, aber sichtbar und gleich groß */
+#cookie-banner .cookie-bar-actions .cookie-btn-accept{background:#2F63EE;color:#fff;border:0;box-shadow:0 12px 26px -12px #2F63EE;}
+#cookie-banner .cookie-bar-actions .cookie-btn-reject{background:rgba(14,21,28,.06);color:#3B4852;border:0;box-shadow:none;font-weight:600;}
+#cookie-banner.is-modal .cookie-bar-actions{display:flex;flex-direction:column-reverse;gap:6px;}
+@media (hover:hover){
+  #cookie-banner .cookie-bar-actions .cookie-btn-accept:hover{background:#4071F0;filter:none;}
+  #cookie-banner .cookie-bar-actions .cookie-btn-reject:hover{background:rgba(14,21,28,.1);filter:none;}
+}
+#cookie-banner .cookie-title{display:inline;font-weight:700;font-size:inherit;margin:0;}
+#cookie-banner:not(.is-modal) .cookie-title{color:#F3F6F5;}
+#cookie-banner.on-light:not(.is-modal) .cookie-title{color:#121B24;}
+#cookie-banner:not(.is-modal) .cookie-extra{display:none;}
+#cookie-banner.is-modal .cookie-bar-inner{background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(244,247,251,.93));
+  border:1px solid rgba(255,255,255,.8);box-shadow:inset 0 1px 0 #fff,0 30px 70px -24px rgba(10,30,70,.55);}
+#cookie-banner.is-modal .cookie-bar-inner p{color:#3B4852;}
+#cookie-banner.is-modal .cookie-title{display:block;margin-bottom:8px;font-family:'Plus Jakarta Sans',sans-serif;font-size:19px;line-height:1.25;font-weight:800;color:#121B24;}
+#cookie-banner.is-modal .cookie-extra{display:inline;}
+#cookie-banner.is-modal .cookie-link{color:#1D47B8;}
+
+/* Cookie-Fenster: Titel „Diese Website verwendet Cookies“ mit Symbol, Text im Stil gängiger Banner (ab 8.12.2026). Vorher: backups/cookie_text_* */
+#cookie-banner .cookie-ico{display:none;}
+#cookie-banner.is-modal .cookie-title{display:flex;align-items:center;gap:9px;font-size:18px;margin-bottom:10px;}
+#cookie-banner.is-modal .cookie-ico{display:flex;width:30px;height:30px;border-radius:50%;background:rgba(47,99,238,.1);color:#2F63EE;align-items:center;justify-content:center;flex:none;}
+#cookie-banner.is-modal .cookie-ico svg{width:18px;height:18px;}
+#cookie-banner.is-modal .cookie-bar-inner p{font-size:14.5px;line-height:1.55;}

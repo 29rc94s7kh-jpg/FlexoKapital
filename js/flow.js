@@ -37,7 +37,7 @@
     }
     var funnel = document.body.classList.contains('funnel-active');
     if(header) header.classList.toggle('on-light', onLight && !funnel);
-    if(cookie) cookie.classList.toggle('on-light', cookieLight && !funnel);
+    if(cookie) cookie.classList.toggle('on-light', cookieLight && !funnel && !cookie.classList.contains('is-modal')); // Fenster (ab 8.12.2026 auch im Polizzen-Check) hat eigenen Look
   }
   function request(){ if(!ticking){ ticking = true; requestAnimationFrame(update); } }
 

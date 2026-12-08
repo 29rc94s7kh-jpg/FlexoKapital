@@ -11,7 +11,7 @@ const BLOCKED = ['push']; // Push-Abos der Geräte (technische Schlüssel) bleib
 // Bei jeder neuen Anzeigengruppe hier UND im Dashboard eine Zeile ergänzen.
 const ADSET_RULES = [
   // Kampagne 04 (ab 7.12.2026): fairer Test, eine Anzeigengruppe pro Anzeige mit festem Budget
-  { name: '04 - H 07.12.2026', test: /^H - Ad 07\.12\.2026$/ },
+  { name: '04 - Polizzen-Check', test: /^Polizzen-Check - Ad \d/ }, // ab 8.12.2026 statt H (H fliegt raus)
   { name: '04 - Whiteboard 07.12.2026', test: /^Whiteboard - Ad 07\.12\.2026$/ },
   { name: '04 - B-neu 07.12.2026', test: /^B-neu - Ad 07\.12\.2026$/ },
   { name: '03 - Adset Zwischending 05.12.2026', test: /- Ad 05\.12\.2026$/ },

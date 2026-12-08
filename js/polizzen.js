@@ -4,7 +4,10 @@
 // Leads: source "polizzen_check", Antworten unter answers.anliegen/vertragsart/seit/ablauf.
 // Trichter-Ereignisse (funnel_events, Präfix "pc_"): pc_seite, pc_gesehen, pc_gestartet,
 // pc_vertragsart, pc_seit, pc_kontakt, pc_nummer_start, pc_abgeschickt.
-// Bewusst KEINE Meta-Ereignisse ausser "Lead", damit die Kampagne auf "Contact" (Erstgespräch) nicht verfälscht wird.
+// Meta-Ereignisse: "Lead" bei jeder Anfrage; ab 8.12.2026 zusätzlich "CompleteRegistration", sobald der Kontaktschritt
+// erreicht ist (einmal pro Besuch), damit die Polizzen-Check-Anzeigengruppe in Kampagne 04 dasselbe Ziel-Ereignis hat
+// wie die Erstgespräch-Anzeigengruppen. Meta rechnet jeder Anzeigengruppe nur Ereignisse aus ihren eigenen Klicks zu.
+// Ohne Cookie-Zustimmung geht nichts an Meta (trackMeta in js/main.js merkt es bis zur Zustimmung). Vorher: backups/pc_meta_signal_*
 (function(){
   var api = window.flexoLead;
   var page = document.getElementById('page-polizzen-check');
@@ -40,6 +43,7 @@
     ]}
   ];
   var CONTACT = 5, DONE = 6;
+  var metaKontaktSent = false; // CompleteRegistration nur einmal pro Besuch
   var state = {step:1, answers:{}};
 
   function esc(t){ return String(t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
@@ -117,6 +121,10 @@
     state.answers[group.dataset.field] = {value: btn.dataset.value, label: btn.dataset.label};
     var q = QUESTIONS.filter(function(x){ return x.field === group.dataset.field; })[0];
     if(q && q.event) api.logVisitEvent(q.event);
+    if(q && q.event === 'pc_kontakt' && !metaKontaktSent){
+      metaKontaktSent = true;
+      api.trackMeta('CompleteRegistration', {content_category: 'polizzen_check'});
+    }
     var next = state.step + 1;
     if(prefersReduced) goTo(next); else setTimeout(function(){ goTo(next); }, 320);
   });
