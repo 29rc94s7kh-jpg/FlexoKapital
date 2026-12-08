@@ -153,11 +153,11 @@
   });
 
   var STATUS_META = {
-    '': {label: 'Neu', color: 'var(--muted)', bg: 'rgba(143,160,166,.16)'},
-    'kontaktiert': {label: 'Kontaktiert', color: 'var(--accent)', bg: 'var(--accent-soft)'},
-    'termin': {label: 'Termin vereinbart', color: '#A78BFA', bg: 'rgba(167,139,250,.16)'},
-    'abschluss': {label: 'Abschluss', color: 'var(--success)', bg: 'rgba(79,191,139,.16)'},
-    'kein_interesse': {label: 'Kein Interesse', color: 'var(--warn)', bg: 'rgba(224,101,76,.16)'}
+    '': {label: 'Neu', color: 'var(--muted)', bg: 'rgba(72,85,96,.12)'},
+    'kontaktiert': {label: 'Kontaktiert', color: 'var(--accent-ink)', bg: 'var(--accent-soft)'},
+    'termin': {label: 'Termin vereinbart', color: 'var(--violet)', bg: 'var(--violet-soft)'},
+    'abschluss': {label: 'Abschluss', color: 'var(--success)', bg: 'var(--success-soft)'},
+    'kein_interesse': {label: 'Kein Interesse', color: 'var(--warn)', bg: 'var(--warn-soft)'}
   };
 
   function applyStatusStyle(select, value){

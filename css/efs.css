@@ -733,3 +733,169 @@
 
 /* Eingebettet im gemeinsamen Dashboard (Reiter "EFS") */
 .is-embedded .viz-root { padding-top: 28px; }
+
+/* ==== Website-Look (ab 8.12.2026) ====
+   Wie die Website und das Leads-Dashboard: dunkler Hintergrund mit blauem Lichtschein, Titel und
+   Bereichs-Auswahl auf Dunkel (Glas), der Inhalt jedes Bereichs auf einer Fläche darunter.
+   Hell (Standard): helle Fläche mit hellen Karten. Dunkel: dunkles Glas. Der Umschalter System/Hell/Dunkel bleibt.
+   Rundungen 12px Bedienelemente / 18px Karten / 24–32px Fläche; Text auf Hell nach WCAG (#1D47B8, #485560).
+   Die Akzentfarben-Auswahl ist ausgeblendet, darum hier fest das Website-Blau.
+   Nur Optik – nichts an efs.js geändert. Vorher: backups/dashboard_look_* */
+
+.viz-root{
+  color-scheme:light;
+  --page:#0C1116;
+  --surface-1:#EEF2F7; --surface-2:#F7F9FC; --surface-raised:#F7F9FC;
+  --text-primary:#0E151C; --text-secondary:#485560; --text-muted:#5E6B76;
+  --gridline:rgba(14,21,28,.09); --border:rgba(14,21,28,.11);
+  --chip-bg:#E2E8F0;
+  --field-bg:#FFFFFF; --field-border:rgba(14,21,28,.15);
+  --accent:#2F63EE !important; --accent-ink:#ffffff !important; --accent-soft:rgba(47,99,238,.11) !important; --accent-vivid:#2F63EE !important;
+  --label-ink:#1D47B8;
+  --radius-lg:18px; --radius-md:14px; --radius-sm:12px;
+  --shadow-card:0 1px 2px rgba(14,21,28,.04),0 14px 30px -22px rgba(20,40,80,.28);
+  --shadow-pop:0 1px 2px rgba(14,21,28,.05),0 22px 40px -22px rgba(20,40,80,.35);
+  --card-border:rgba(255,255,255,.7);
+  --spotlight-bg:linear-gradient(135deg,rgba(47,99,238,.13),rgba(47,99,238,.05));
+  --spotlight-border:rgba(47,99,238,.28);
+  --spotlight-value:#1D47B8;
+  --glass-border:rgba(47,99,238,.3); --glass-highlight:rgba(255,255,255,.6);
+  --band-bg:linear-gradient(180deg,#C3CFDF 0px,#D2DBE7 120px,#DAE2EC 320px,#DDE4ED calc(100% - 260px),#D4DDE8 calc(100% - 110px),#C8D3E1 100%);
+  --band-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 0 0 1px rgba(255,255,255,.05),0 -36px 110px -34px rgba(76,126,255,.5),0 40px 110px -44px rgba(76,126,255,.3);
+  --chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23485560' stroke-width='1.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root{
+    color-scheme:dark;
+    --surface-1:#121920; --surface-2:#171F27; --surface-raised:#1B242C;
+    --text-primary:#F3F6F5; --text-secondary:#B9C2C1; --text-muted:#8FA0A6;
+    --gridline:rgba(255,255,255,.08); --border:rgba(255,255,255,.09);
+    --chip-bg:rgba(255,255,255,.06);
+    --field-bg:rgba(255,255,255,.05); --field-border:rgba(255,255,255,.14);
+    --accent:#4C7EFF !important; --accent-soft:rgba(76,126,255,.16) !important; --accent-vivid:#6F97FF !important;
+    --label-ink:#8FB0FF;
+    --shadow-card:inset 0 1px 0 rgba(255,255,255,.06),0 20px 40px -28px rgba(0,0,0,.8);
+    --shadow-pop:inset 0 1px 0 rgba(255,255,255,.08),0 24px 48px -26px rgba(0,0,0,.85);
+    --card-border:rgba(255,255,255,.08);
+    --spotlight-bg:linear-gradient(135deg,rgba(76,126,255,.18),rgba(76,126,255,.05));
+    --spotlight-border:rgba(76,126,255,.32);
+    --spotlight-value:#8FB0FF;
+    --glass-border:rgba(76,126,255,.4); --glass-highlight:rgba(255,255,255,.12);
+    --band-bg:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.02));
+    --band-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 0 1px rgba(255,255,255,.06),0 -36px 110px -40px rgba(76,126,255,.35);
+    --chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23B9C2C1' stroke-width='1.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+}
+:root[data-theme="dark"] .viz-root{
+  color-scheme:dark;
+  --surface-1:#121920; --surface-2:#171F27; --surface-raised:#1B242C;
+  --text-primary:#F3F6F5; --text-secondary:#B9C2C1; --text-muted:#8FA0A6;
+  --gridline:rgba(255,255,255,.08); --border:rgba(255,255,255,.09);
+  --chip-bg:rgba(255,255,255,.06);
+  --field-bg:rgba(255,255,255,.05); --field-border:rgba(255,255,255,.14);
+  --accent:#4C7EFF !important; --accent-soft:rgba(76,126,255,.16) !important; --accent-vivid:#6F97FF !important;
+  --label-ink:#8FB0FF;
+  --shadow-card:inset 0 1px 0 rgba(255,255,255,.06),0 20px 40px -28px rgba(0,0,0,.8);
+  --shadow-pop:inset 0 1px 0 rgba(255,255,255,.08),0 24px 48px -26px rgba(0,0,0,.85);
+  --card-border:rgba(255,255,255,.08);
+  --spotlight-bg:linear-gradient(135deg,rgba(76,126,255,.18),rgba(76,126,255,.05));
+  --spotlight-border:rgba(76,126,255,.32);
+  --spotlight-value:#8FB0FF;
+  --glass-border:rgba(76,126,255,.4); --glass-highlight:rgba(255,255,255,.12);
+  --band-bg:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.02));
+  --band-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 0 1px rgba(255,255,255,.06),0 -36px 110px -40px rgba(76,126,255,.35);
+  --chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23B9C2C1' stroke-width='1.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* Seite: immer dunkel mit Lichtschein (wie Website-Kopf) */
+html,body{background:#0C1116;}
+body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(60% 50% at 12% -8%,rgba(76,126,255,.22),transparent 70%),
+    radial-gradient(45% 40% at 92% 4%,rgba(47,99,238,.14),transparent 70%),
+    radial-gradient(80% 60% at 50% 110%,rgba(47,99,238,.10),transparent 70%);
+}
+.viz-root{position:relative;z-index:1;background:transparent;}
+.is-embedded .viz-root{padding-top:96px;}
+@media (max-width:700px){ .is-embedded .viz-root{padding-top:84px;padding-left:12px;padding-right:12px;} }
+:where(a,button,select,input,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+
+/* Titel auf Dunkel */
+header.top{margin-bottom:22px;align-items:flex-end;}
+header.top h1{color:#F3F6F5;font-size:clamp(26px,3vw,36px);letter-spacing:-.02em;line-height:1.1;margin:0 0 8px;}
+header.top h1::before{content:"Dashboard";display:block;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#8FB0FF;margin-bottom:8px;}
+header.top .subtitle{color:#B9C2C1;}
+
+/* Umschalter System / Hell / Dunkel als dunkles Glas */
+.theme-toggle{
+  gap:2px;padding:4px;border-radius:16px;font-size:12px;
+  border:1px solid rgba(255,255,255,.10);
+  background:linear-gradient(180deg,rgba(34,43,56,.56),rgba(14,19,26,.48));
+  -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 14px 30px -18px rgba(0,0,0,.7);
+}
+.theme-toggle button{color:#B9C2C1;border-radius:12px;padding:7px 13px;transition:background .25s ease,color .25s ease,transform .15s ease;}
+.theme-toggle button:hover{color:#F3F6F5;}
+.theme-toggle button:active{transform:scale(.96);}
+.theme-toggle button.active{background:#F3F6F5;color:#0E151C;box-shadow:0 6px 16px -8px rgba(0,0,0,.6);}
+
+/* Bereichs-Auswahl als schwebende Glas-Leiste */
+.main-tabs{
+  padding:6px;gap:2px;margin-bottom:18px;border-radius:18px;
+  border:1px solid rgba(255,255,255,.10);
+  background:linear-gradient(180deg,rgba(34,43,56,.56),rgba(14,19,26,.48));
+  -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(255,255,255,.04),0 18px 40px -18px rgba(0,0,0,.7);
+}
+.main-tabs button{color:#B9C2C1;font-weight:700;border-radius:12px;padding:11px 16px;transition:color .25s ease,transform .15s ease;}
+.main-tabs button:hover{color:#F3F6F5;}
+.main-tabs button:active{transform:scale(.97);}
+.main-tabs button.active{color:#fff;}
+.main-tabs .tab-indicator{
+  border-radius:12px;border:0;
+  background:var(--accent);
+  box-shadow:0 10px 24px -12px var(--accent),inset 0 1px 0 rgba(255,255,255,.22);
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+
+/* Inhalt jedes Bereichs auf einer Fläche */
+.main-panel.active{
+  border-radius:clamp(22px,2.4vw,32px);padding:clamp(14px,2vw,26px);margin:0 -6px;
+  background:var(--band-bg);box-shadow:var(--band-shadow);
+  animation:efs-band .45s cubic-bezier(.16,.8,.24,1) both;
+}
+@keyframes efs-band{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+@media (max-width:700px){ .main-panel.active{margin:0 -4px;padding:10px;} }
+
+/* Karten */
+.card{border-color:var(--card-border);border-radius:var(--radius-lg);box-shadow:var(--shadow-card);}
+.card h2{color:var(--label-ink);letter-spacing:.12em;font-size:12px;}
+.card h3{letter-spacing:-.01em;}
+.stat-tile{border-radius:var(--radius-sm);}
+.total-tile{border-radius:var(--radius-md);}
+
+/* Eingaben: helle Felder auf Hell, getönt auf Dunkel; 12px */
+input[type="number"],input[type="text"],input[type="date"],input[type="time"],input[type="datetime-local"],input[type="search"],select{
+  background-color:var(--field-bg);border-color:var(--field-border);border-radius:12px;
+}
+input:hover:not(:disabled),select:hover:not(:disabled){border-color:color-mix(in srgb,var(--accent) 45%,var(--field-border));}
+input:focus,select:focus{background-color:var(--field-bg);}
+select{background-image:var(--chev);}
+
+/* Buttons: geben beim Drücken leicht nach */
+.btn-add,.btn-outline,.btn-accent-outline,.btn-remove,.note-assign-pill,.btn-confirm-umsatz{transition:background .2s ease,border-color .2s ease,color .2s ease,transform .15s ease;}
+.btn-outline:active,.btn-accent-outline:active,.btn-remove:active,.note-assign-pill:active,.btn-confirm-umsatz:active{transform:scale(.97);}
+.btn-add,.btn-accent-outline{border-radius:12px;-webkit-backdrop-filter:none;backdrop-filter:none;}
+.btn-outline{border-radius:12px;background:var(--field-bg);border-color:var(--field-border);}
+.btn-outline:hover{background:var(--chip-bg);}
+.sheet-tabs{border-radius:16px;}
+.sheet-tabs button,.sheet-tabs .tab-indicator{border-radius:12px;}
+
+/* Tabellen etwas luftiger, Kopfzeilen wie im Dashboard */
+table.team-table th,table.asset-table th,table.lv-table th,table.est-table th{letter-spacing:.07em;font-weight:700;}
+
+@media (prefers-reduced-motion:reduce){
+  .main-panel.active{animation:none;}
+  .theme-toggle button,.main-tabs button{transition:none;}
+}

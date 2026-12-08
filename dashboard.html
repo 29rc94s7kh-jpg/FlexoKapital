@@ -69,6 +69,11 @@
       </div>
     </div>
 
+    <div class="page-head">
+      <span class="eyebrow">Dashboard</span>
+      <h1>Leads</h1>
+    </div>
+
     <div class="stats">
       <div class="stat-tile"><div class="num" id="statTotal">0</div><div class="label">Gesamt</div></div>
       <div class="stat-tile"><div class="num" id="statWeek">0</div><div class="label">Diese Woche</div></div>
@@ -76,9 +81,11 @@
       <div class="stat-tile"><div class="num" id="statKontakt">0</div><div class="label">Kontakt &amp; Polizzen-Check</div></div>
     </div>
 
+    <div class="band">
     <section class="funnel-card" id="funnelCard">
       <div class="funnel-head">
         <div>
+          <span class="eyebrow">Website</span>
           <h2>Fragebogen-Trichter</h2>
           <p class="funnel-sub">Anonym gez&auml;hlt, ohne Cookies &ndash; jeder Besuch z&auml;hlt pro Schritt einmal. Deine eigenen Besuche auf diesem Ger&auml;t werden nicht mitgez&auml;hlt.</p>
         </div>
@@ -107,6 +114,7 @@
     <section class="funnel-card quality-card" id="qualityCard">
       <div class="funnel-head">
         <div>
+          <span class="eyebrow">Vertrieb</span>
           <h2>Lead-Qualit&auml;t</h2>
           <p class="funnel-sub">Was aus den Leads wird, vom Anruf bis zum Abschluss. Gez&auml;hlt werden Leads, die im gew&auml;hlten Zeitraum eingegangen sind (ohne Papierkorb).</p>
         </div>
@@ -137,6 +145,11 @@
       <div class="callback-list" id="callbackList"></div>
       <p class="callback-upcoming" id="callbackUpcoming"></p>
     </section>
+
+    <div class="section-head">
+      <span class="eyebrow">Anfragen</span>
+      <h2>Alle Leads</h2>
+    </div>
 
     <div class="toolbar">
       <input type="search" id="searchInput" placeholder="Name, E-Mail oder Telefonnummer suchen&hellip;">
@@ -193,6 +206,7 @@
       </table>
       <div class="empty-state" id="emptyState" hidden>Noch keine Leads eingegangen.</div>
     </div>
+    </div>
   </div>
 
   <div class="efs-view" id="efsView" hidden></div>
@@ -203,5 +217,6 @@
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.13.0/firebase-auth-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.13.0/firebase-firestore-compat.js"></script>
 <script src="js/dashboard.js"></script>
+<script src="js/dashboard-look.js"></script>
 </body>
 </html>
