@@ -146,10 +146,40 @@
       <p class="callback-upcoming" id="callbackUpcoming"></p>
     </section>
 
-    <div class="section-head">
-      <span class="eyebrow">Anfragen</span>
-      <h2>Alle Leads</h2>
+    <div class="section-head section-head-row">
+      <div>
+        <span class="eyebrow">Anfragen</span>
+        <h2>Alle Leads</h2>
+      </div>
+      <button type="button" class="btn nl-open" id="newLeadBtn" aria-expanded="false" aria-controls="newLeadForm">+ Lead anlegen</button>
     </div>
+
+    <!-- Lead manuell anlegen (ab 9.12.2026): Logik in js/dashboard.js ("Lead manuell anlegen") -->
+    <form class="nl-card" id="newLeadForm" hidden novalidate autocomplete="off">
+      <div class="nl-head">
+        <h3>Lead anlegen</h3>
+        <p>F&uuml;r Kontakte, die nicht &uuml;ber die Website kommen. Z&auml;hlt nicht als Anzeigen-Lead.</p>
+      </div>
+      <fieldset class="nl-topic">
+        <legend>Worum geht&rsquo;s?</legend>
+        <div class="nl-seg">
+          <label><input type="radio" name="nlThema" value="polizzen_check"><span>Polizzen-Check</span></label>
+          <label><input type="radio" name="nlThema" value="kapitalanlage"><span>Kapitalanlage</span></label>
+        </div>
+      </fieldset>
+      <div class="nl-grid">
+        <label>Vorname<input type="text" id="nlFirst" autocomplete="off" autocapitalize="words"></label>
+        <label>Nachname<input type="text" id="nlLast" autocomplete="off" autocapitalize="words"></label>
+        <label>Telefon<input type="tel" id="nlPhone" autocomplete="off" inputmode="tel" placeholder="+43 660 &hellip;"></label>
+        <label><span>E-Mail <span class="nl-opt">f&uuml;r Cal.com n&ouml;tig</span></span><input type="email" id="nlEmail" autocomplete="off" inputmode="email"></label>
+        <label class="nl-wide"><span>Interne Notiz <span class="nl-opt">optional</span></span><textarea id="nlNote" rows="2" placeholder="z. B. Empfehlung von &hellip;"></textarea></label>
+      </div>
+      <div class="nl-actions">
+        <button type="submit" class="btn" id="nlSave">Lead anlegen</button>
+        <button type="button" class="btn ghost" id="nlCancel">Abbrechen</button>
+        <span class="nl-msg" id="nlMsg" role="status" aria-live="polite"></span>
+      </div>
+    </form>
 
     <div class="toolbar">
       <input type="search" id="searchInput" placeholder="Name, E-Mail oder Telefonnummer suchen&hellip;">
@@ -166,6 +196,7 @@
         <option value="erstgespraech_funnel">Fragebogen</option>
         <option value="kontakt">Kontaktformular</option>
         <option value="polizzen_check">Polizzen-Check</option>
+        <option value="manuell">Manuell angelegt</option>
       </select>
       <div class="date-filter" role="group" aria-label="Eingangsdatum">
         <select id="dateFilter" title="Eingangsdatum">

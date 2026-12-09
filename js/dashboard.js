@@ -129,7 +129,7 @@
     Object.keys(leadAttribution).forEach(function(id){ var a = leadAttribution[id]; if(a && a.ad && campaignOfAd(a.ad)) ads[a.ad] = 1; });
     setSelectOptions(sourceFilter, optHtml('alle', 'Alle Quellen')
       + '<optgroup label="Art der Anfrage">' + optHtml('erstgespraech_funnel', 'Erstgespräch-Fragebogen')
-      + optHtml('polizzen_check', 'Polizzen-Check') + optHtml('kontakt', 'Kontaktformular') + '</optgroup>'
+      + optHtml('polizzen_check', 'Polizzen-Check') + optHtml('kontakt', 'Kontaktformular') + optHtml('manuell', 'Manuell angelegt') + '</optgroup>'
       + campaignOptionsHtml(ads));
   }
 
@@ -529,7 +529,7 @@
       var a = apptsOf(l).filter(function(x){ return x.id === apptId; })[0];
       if(!l.email) throw new Error('Für Cal.com braucht der Lead eine E-Mail-Adresse.');
       var n = waNumber(l.phone);
-      return calApi('book', { type: a.type, start: tsToDate(a.at).toISOString(), name: l.name || '', email: l.email, phone: n ? '+' + n : '' });
+      return calApi('book', { type: a.type, topic: isPcTopic(l) ? 'polizzen' : '', start: tsToDate(a.at).toISOString(), name: l.name || '', email: l.email, phone: n ? '+' + n : '' });
     }).then(function(r){
       return patchAppt(docId, apptId, { calUid: r.uid, meetUrl: r.meetUrl || null, dur: r.dur || 0 }).then(function(){
         setApptNote(docId, 'In Cal.com gebucht ✓' + (r.meetUrl ? '' : ' (kein Videolink zurückbekommen, Ort der Terminart in Cal.com prüfen)'), !r.meetUrl);
@@ -559,19 +559,21 @@
 
   // Kalender-Datei-Link (ohne persönliche Daten) und Bestätigungstext
   function apptDuration(a){ return a.dur || 30; }
-  function icsLink(a){
+  // Polizzen-Check-Lead (Website oder manuell angelegt): erster Termin läuft als Polizzen-Check
+  function isPcAppt(lead, a){ return isPcTopic(lead) && a.type !== 'beratung'; }
+  function icsLink(a, lead){
     var d = tsToDate(a.at);
-    return 'https://www.flexokapital.at/api/kalender?s=' + encodeURIComponent(d.toISOString()) + '&d=' + apptDuration(a) + '&t=' + a.type +
+    return 'https://www.flexokapital.at/api/kalender?s=' + encodeURIComponent(d.toISOString()) + '&d=' + apptDuration(a) + '&t=' + (lead && isPcAppt(lead, a) ? 'pc' : a.type) +
       (a.meetUrl ? '&v=' + encodeURIComponent(a.meetUrl) : '');
   }
   function confirmText(lead, a){
     var d = tsToDate(a.at);
     var dateTxt = d.toLocaleDateString('de-AT', { weekday: 'long' }) + ', ' + pad2(d.getDate()) + '.' + pad2(d.getMonth() + 1) + '.';
-    var what = a.type === 'beratung' ? 'unsere Folgeberatung' : 'unser Kennenlerngespräch';
+    var what = a.type === 'beratung' ? 'unsere Folgeberatung' : (isPcAppt(lead, a) ? 'unseren Termin zum Polizzen-Check' : 'unser Kennenlerngespräch');
     return 'Guten Tag ' + (lead.name || '') + ',\n' +
       'vielen Dank für das Gespräch. Hiermit bestätige ich ' + what + ' am ' + dateTxt + ', um ' + hm(d) + ' Uhr' + (a.meetUrl ? ' per Videocall' : '') + '.\n\n' +
       (a.meetUrl ? 'Link zum Videocall: ' + a.meetUrl + '\n' : '') +
-      'Termin im Kalender speichern: ' + icsLink(a) + '\n\n' +
+      'Termin im Kalender speichern: ' + icsLink(a, lead) + '\n\n' +
       'Mit freundlichen Grüßen\nRaphael Frühwirth, flexo.kapital';
   }
   function confirmLinkHtml(lead, a){
@@ -634,7 +636,9 @@
       out += '<div class="appt-new"><div class="appt-row"><select class="appt-type" title="Terminart">' + apptTypeOptions(hadBeratung ? 'beratung' : 'erst') + '</select>' +
         '<input type="datetime-local" class="appt-at"><button type="button" class="btn appt-add-btn">Termin speichern</button></div>' +
         calCheckboxHtml(lead, 'appt-cal-cb') +
-        (pendingApptId === docId ? '<div class="appt-hint">Datum und Uhrzeit eintragen. Danach wird der Status auf „Termin vereinbart“ gesetzt und der Termin im EFS-Dashboard eingetragen.</div>' : '') +
+        (pendingApptId === docId ? '<div class="appt-hint">' + (justCreatedId === docId
+          ? '<b>Lead angelegt ✓</b> Jetzt Datum und Uhrzeit eintragen und „Termin speichern“. Der Termin kommt ins EFS-Dashboard' + (lead.email ? ', mit Häkchen auch in Cal.com' + (isPcTopic(lead) ? ' (Terminart Polizzen-Check)' : '') : '') + '. Steht noch keiner fest, einfach zuklappen.'
+          : 'Datum und Uhrzeit eintragen. Danach wird der Status auf „Termin vereinbart“ gesetzt und der Termin im EFS-Dashboard eingetragen.') + '</div>' : '') +
         '</div>';
     }
     out += apptNoteHtml(docId) + '</div>';
@@ -703,6 +707,12 @@
   // Polizzen-Check (ab 6.12.2026): eigene Quelle neben Fragebogen und Kontaktformular
   var SRC_POLIZZEN = 'polizzen_check';
   function isPolizzen(lead){ return lead.source === SRC_POLIZZEN; }
+  // Manuell angelegt (ab 9.12.2026): source 'manuell', thema 'polizzen_check' oder 'kapitalanlage'.
+  // Zählt nie als Anzeigen-Lead (keine Zuordnung, nicht in Trichter/Lead-Qualität "Alle Quellen").
+  var SRC_MANUELL = 'manuell';
+  function isManual(lead){ return lead.source === SRC_MANUELL; }
+  function isPcTopic(lead){ return isPolizzen(lead) || (isManual(lead) && lead.thema === SRC_POLIZZEN); }
+  function manualTopicLabel(lead){ return lead.thema === SRC_POLIZZEN ? 'Polizzen-Check' : 'Kapitalanlage'; }
   function answerText(val){
     if(Array.isArray(val)) return val.map(answerText).filter(Boolean).join(', ');
     if(val && typeof val === 'object') return ('label' in val) ? String(val.label) : '';
@@ -726,7 +736,8 @@
   // rechts Profil (Fragebogen, Nachricht, interne Notiz). Am Handy einspaltig.
   function buildDetailHtml(lead, viewingTrashView, docId){
     var isFunnel = lead.source === 'erstgespraech_funnel';
-    var meta = [isFunnel ? 'Fragebogen' : (isPolizzen(lead) ? 'Polizzen-Check' : 'Kontaktformular')];
+    var meta = [isFunnel ? 'Fragebogen' : (isPolizzen(lead) ? 'Polizzen-Check' : (isManual(lead) ? 'Manuell angelegt' : 'Kontaktformular'))];
+    if(isManual(lead)) meta.push(manualTopicLabel(lead));
     if(isPolizzen(lead)){
       var atP = leadAttribution[docId];
       meta.push(atP ? (atP.ad ? 'Anzeige: ' + atP.ad : (atP.src ? 'Quelle: ' + atP.src : 'ohne Anzeige')) : 'Anzeige unbekannt');
@@ -737,7 +748,7 @@
       if(lead.abVariant) meta.push('Test-Variante ' + lead.abVariant + (lead.abVariant === 'B' ? ' (Kontakt zuerst)' : ''));
       if(lead.resultShown) meta.push('Ergebnis gezeigt: ' + (lead.resultShown === 'passt' ? '„passt“' : 'neutral (unter 15 Jahre)'));
     }
-    meta.push('eingegangen ' + formatDate(lead.createdAt));
+    meta.push((isManual(lead) ? 'angelegt ' : 'eingegangen ') + formatDate(lead.createdAt));
     var wa = waNumber(lead.phone);
     var contactHtml;
     if(editingContactId === docId && !viewingTrashView){
@@ -748,6 +759,7 @@
           '<label>Nachname<input type="text" class="ce-last" autocomplete="off" value="' + escapeHtml(cn.last) + '"></label>' +
           '<label>Telefon<input type="tel" class="ce-phone" autocomplete="off" value="' + escapeHtml(lead.phone || '') + '"></label>' +
           '<label>E-Mail<input type="email" class="ce-email" autocomplete="off" value="' + escapeHtml(lead.email || '') + '"></label>' +
+          (isManual(lead) ? '<label>Worum geht\'s?<select class="ce-thema">' + optHtml('polizzen_check', 'Polizzen-Check') + optHtml('kapitalanlage', 'Kapitalanlage') + '</select></label>' : '') +
         '</div>' +
         (lead.originalContact ? '<div class="ld-edit-orig">Ursprünglich angegeben: ' + escapeHtml([lead.originalContact.name, lead.originalContact.phone, lead.originalContact.email].filter(Boolean).join(' · ')) + '</div>' : '') +
         '<div class="ld-edit-actions"><button type="button" class="btn ce-save">Speichern</button><button type="button" class="btn ghost ce-cancel">Abbrechen</button><span class="ce-msg"></span></div>' +
@@ -801,7 +813,7 @@
     var weekAgo = Date.now() - 7*24*60*60*1000;
     activeDocs.forEach(function(doc){
       var lead = doc.data();
-      if(lead.source === 'erstgespraech_funnel') funnelCount++; else kontaktCount++;
+      if(lead.source === 'erstgespraech_funnel') funnelCount++; else if(!isManual(lead)) kontaktCount++;
       if(lead.createdAt && lead.createdAt.toDate && lead.createdAt.toDate().getTime() > weekAgo) weekCount++;
     });
     document.getElementById('statTotal').textContent = total;
@@ -811,7 +823,7 @@
   }
 
   function matchesFilters(lead, docId){
-    if(pcOnly && lead.source !== SRC_POLIZZEN) return false;
+    if(pcOnly && !isPcTopic(lead)) return false;
     var statusVal = statusFilter.value;
     if(statusVal !== 'alle' && (lead.status || '') !== statusVal) return false;
 
@@ -820,7 +832,8 @@
       var isFunnel = lead.source === 'erstgespraech_funnel';
       if(sourceVal === 'erstgespraech_funnel' && !isFunnel) return false;
       if(sourceVal === SRC_POLIZZEN && !isPolizzen(lead)) return false;
-      if(sourceVal === 'kontakt' && (isFunnel || isPolizzen(lead))) return false;
+      if(sourceVal === 'kontakt' && (isFunnel || isPolizzen(lead) || isManual(lead))) return false;
+      if(sourceVal === SRC_MANUELL && !isManual(lead)) return false;
       if(isAdFilter(sourceVal)){
         var at = (isFunnel || isPolizzen(lead)) ? leadAttribution[docId] : null;
         if(!at || !adFilterMatches(sourceVal, at.ad)) return false;
@@ -918,7 +931,7 @@
       emptyState.textContent = deletedDocs.length === 0 ? 'Der Papierkorb ist leer.' : 'Keine gelöschten Leads passen zu diesem Filter.';
     } else {
       emptyState.textContent = activeDocs.length === 0 ? 'Noch keine Leads eingegangen.'
-        : (pcOnly && !activeDocs.some(function(d){ return d.data().source === SRC_POLIZZEN; }) ? 'Noch keine Anfragen zum Polizzen-Check.' : 'Keine Leads passen zu diesem Filter.');
+        : (pcOnly && !activeDocs.some(function(d){ return isPcTopic(d.data()); }) ? 'Noch keine Anfragen zum Polizzen-Check.' : 'Keine Leads passen zu diesem Filter.');
     }
 
     filtered.forEach(function(doc){
@@ -944,7 +957,9 @@
         })();
       tr.innerHTML =
         '<td>' + formatDate(lead.createdAt) + '</td>' +
-        '<td><span class="badge ' + (isFunnel ? 'funnel' : (isPolizzen(lead) ? 'polizzen' : 'kontakt')) + '">' + (isFunnel ? 'Fragebogen' : (isPolizzen(lead) ? 'Polizzen-Check' : 'Kontakt')) + '</span></td>' +
+        '<td>' + (isManual(lead)
+          ? '<span class="badge manual ' + (isPcTopic(lead) ? 'polizzen' : 'funnel') + '" title="Manuell angelegt">' + ICON_EDIT + manualTopicLabel(lead) + '</span>'
+          : '<span class="badge ' + (isFunnel ? 'funnel' : (isPolizzen(lead) ? 'polizzen' : 'kontakt')) + '">' + (isFunnel ? 'Fragebogen' : (isPolizzen(lead) ? 'Polizzen-Check' : 'Kontakt')) + '</span>') + '</td>' +
         '<td class="cell-name">' + leadNameHtml(lead) + marks + '</td>' +
         '<td class="cell-mail">' + escapeHtml(lead.email || '–') + '</td>' +
         '<td>' + escapeHtml(lead.phone || '–') + '</td>' +
@@ -1065,6 +1080,8 @@
         var ceMsg = editBox.querySelector('.ce-msg');
         editBox.querySelector('.ce-cancel').addEventListener('click', function(){ editingContactId = null; renderTable(allLeadDocs); });
         var ceSave = editBox.querySelector('.ce-save');
+        var ceThema = editBox.querySelector('.ce-thema');
+        if(ceThema) ceThema.value = lead.thema === SRC_POLIZZEN ? SRC_POLIZZEN : 'kapitalanlage';
         var doSave = function(){
           var first = editBox.querySelector('.ce-first').value.trim();
           var last = editBox.querySelector('.ce-last').value.trim();
@@ -1076,8 +1093,10 @@
           if(phone && phone.replace(/\D/g, '').length < 6){ ceMsg.textContent = 'Die Telefonnummer ist zu kurz.'; return; }
           var updates = { vorname: first, nachname: last, name: (first + ' ' + last).trim(), phone: phone, email: email,
             contactEditedAt: firebase.firestore.FieldValue.serverTimestamp() };
+          if(ceThema) updates.thema = ceThema.value;
           // Ursprüngliche Angaben einmalig aufheben, damit nachvollziehbar bleibt, was der Lead selbst eingegeben hat
-          if(!lead.originalContact) updates.originalContact = { name: lead.name || '', vorname: lead.vorname || '', nachname: lead.nachname || '', phone: lead.phone || '', email: lead.email || '' };
+          // (bei manuell angelegten Leads unnötig, die hat Raphael selbst eingetragen)
+          if(!lead.originalContact && !isManual(lead)) updates.originalContact = { name: lead.name || '', vorname: lead.vorname || '', nachname: lead.nachname || '', phone: lead.phone || '', email: lead.email || '' };
           ceSave.disabled = true; ceMsg.textContent = 'Speichert …';
           editingContactId = null; // Formular schließen; der Live-Listener zeigt gleich die neuen Daten
           db.collection('leads').doc(docId).update(updates).catch(function(err){
@@ -1420,6 +1439,8 @@
   function toggleLead(docId){
     expandedLeadId = (expandedLeadId === docId) ? null : docId;
     if(editingContactId && editingContactId !== expandedLeadId) editingContactId = null;
+    // gerade angelegter Lead zugeklappt: Termin-Hervorhebung weg
+    if(justCreatedId && justCreatedId !== expandedLeadId){ if(pendingApptId === justCreatedId) pendingApptId = null; justCreatedId = null; }
     if(expandedLeadId) scrollToLeadId = docId;
     renderTable(allLeadDocs);
   }
@@ -1451,6 +1472,115 @@
     searchInput.value = ''; statusFilter.value = 'alle'; sourceFilter.value = 'alle';
     expandedLeadId = docId; scrollToLeadId = docId;
     renderTable(allLeadDocs);
+  }
+
+  // ---- Lead manuell anlegen (ab 9.12.2026) ----
+  // Für Kontakte, die nicht über die Website kommen (Empfehlung, Anruf, Cal.com-Link …): Name, Telefon,
+  // E-Mail und Thema (Polizzen-Check oder Kapitalanlage). Gespeichert als source 'manuell' + thema,
+  // Status „Kontaktiert“. Danach öffnet sich der Lead mit dem Terminfeld (Termin, EFS, Cal.com wie gewohnt).
+  var newLeadBtn = document.getElementById('newLeadBtn');
+  var newLeadForm = document.getElementById('newLeadForm');
+  var nlMsg = document.getElementById('nlMsg');
+  var nlDupFor = null;     // Eingabe, für die der Hinweis „gibt es schon“ schon kam (zweiter Klick legt trotzdem an)
+  var justCreatedId = null; // gerade angelegter Lead (eigener Hinweis beim Terminfeld)
+  function nlVal(id){ var el = document.getElementById(id); return el ? el.value.trim().replace(/\s+/g, ' ') : ''; }
+  function nlSetMsg(html, tone){ if(nlMsg){ nlMsg.className = 'nl-msg' + (tone ? ' ' + tone : ''); nlMsg.innerHTML = html || ''; } }
+  function nlThema(){ var r = newLeadForm.querySelector('input[name="nlThema"]:checked'); return r ? r.value : ''; }
+  function openNewLead(){
+    newLeadForm.hidden = false;
+    newLeadBtn.setAttribute('aria-expanded', 'true');
+    // Polizzen-Check-Schalter an: Thema gleich vorwählen
+    if(pcOnly && !nlThema()){ var r = newLeadForm.querySelector('input[name="nlThema"][value="' + SRC_POLIZZEN + '"]'); if(r) r.checked = true; }
+    setTimeout(function(){ var f = document.getElementById('nlFirst'); if(f) f.focus(); }, 60);
+  }
+  function closeNewLead(reset){
+    newLeadForm.hidden = true;
+    newLeadBtn.setAttribute('aria-expanded', 'false');
+    if(reset){ newLeadForm.reset(); nlSetMsg(''); nlDupFor = null; }
+  }
+  // Telefonnummern vergleichbar machen: letzte 9 Ziffern (egal ob +43, 0043 oder 0 vorne)
+  function phoneKey(p){ var d = String(p || '').replace(/\D/g, ''); return d.length >= 6 ? d.slice(-9) : ''; }
+  function findExistingLead(phone, email){
+    var pk = phoneKey(phone), em = String(email || '').toLowerCase(), hit = null;
+    allLeadDocs.some(function(doc){
+      var l = doc.data();
+      if(l.deleted) return false;
+      if((pk && phoneKey(l.phone) === pk) || (em && String(l.email || '').toLowerCase() === em)){ hit = doc; return true; }
+      return false;
+    });
+    return hit;
+  }
+  if(newLeadBtn && newLeadForm){
+    newLeadBtn.addEventListener('click', function(){ if(newLeadForm.hidden) openNewLead(); else closeNewLead(false); });
+    document.getElementById('nlCancel').addEventListener('click', function(){ closeNewLead(true); });
+    // Escape schließt (auch wenn der Fokus nach dem Speichern-Versuch nicht mehr im Formular ist)
+    document.addEventListener('keydown', function(e){
+      if(e.key !== 'Escape' || newLeadForm.hidden) return;
+      var ae = document.activeElement;
+      if(!ae || ae === document.body || newLeadForm.contains(ae)) closeNewLead(true);
+    });
+    newLeadForm.addEventListener('change', function(e){ if(e.target && e.target.name === 'nlThema' && /Polizzen-Check oder Kapitalanlage/.test(nlMsg.textContent)) nlSetMsg(''); });
+    nlMsg.addEventListener('click', function(e){
+      var b = e.target.closest('[data-open]');
+      if(!b) return;
+      var id = b.getAttribute('data-open');
+      closeNewLead(true);
+      openLeadFromList(id);
+    });
+    newLeadForm.addEventListener('submit', function(e){
+      e.preventDefault();
+      var thema = nlThema();
+      var first = nlVal('nlFirst'), last = nlVal('nlLast'), phone = nlVal('nlPhone');
+      var email = nlVal('nlEmail').toLowerCase(), note = (document.getElementById('nlNote').value || '').trim();
+      var bad = function(msg, id){ nlSetMsg(escapeHtml(msg), 'err'); var f = id && document.getElementById(id); if(f) f.focus(); };
+      if(!thema) return bad('Bitte wählen: Polizzen-Check oder Kapitalanlage.');
+      if(!first && !last) return bad('Bitte einen Namen eingeben.', 'nlFirst');
+      if(!phone && !email) return bad('Bitte Telefon oder E-Mail eingeben.', 'nlPhone');
+      if(phone && phone.replace(/\D/g, '').length < 6) return bad('Die Telefonnummer ist zu kurz.', 'nlPhone');
+      if(email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return bad('Die E-Mail-Adresse sieht nicht gültig aus.', 'nlEmail');
+      // Gibt es die Person schon (gleiche Nummer oder E-Mail)? Einmal nachfragen, zweiter Klick legt trotzdem an.
+      var key = phoneKey(phone) + '|' + email;
+      var dup = findExistingLead(phone, email);
+      if(dup && nlDupFor !== key){
+        nlDupFor = key;
+        var dl = dup.data();
+        nlSetMsg('Gibt es schon: <b>' + escapeHtml(dl.name || [dl.vorname, dl.nachname].filter(Boolean).join(' ') || 'ohne Namen') + '</b>' +
+          ' (' + escapeHtml(formatDate(dl.createdAt)) + '). <button type="button" class="nl-link" data-open="' + escapeHtml(dup.id) + '">Öffnen</button>' +
+          ' oder nochmal „Lead anlegen“ tippen, um trotzdem einen neuen anzulegen.', 'warn');
+        return;
+      }
+      var btn = document.getElementById('nlSave');
+      btn.disabled = true;
+      nlSetMsg('Wird gespeichert …');
+      db.collection('leads').add({
+        source: SRC_MANUELL, thema: thema,
+        name: (first + ' ' + last).trim(), vorname: first, nachname: last,
+        phone: phone, email: email, advisorNote: note,
+        status: 'kontaktiert',
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      }).then(function(ref){
+        btn.disabled = false;
+        closeNewLead(true);
+        // Neuen Lead sichtbar machen: Filter zurück, ggf. Polizzen-Schalter aus
+        if(pcOnly && thema !== SRC_POLIZZEN){
+          pcOnly = false;
+          try{ localStorage.setItem('fk_pc_only', '0'); }catch(_){}
+          applyPcOnly();
+        }
+        if(dateFilter){ dateFilter.value = 'alle'; dateFrom.value = ''; dateTo.value = ''; refreshDateReset(); }
+        pendingApptId = ref.id; justCreatedId = ref.id;
+        openLeadFromList(ref.id);
+        setTimeout(function(){
+          var row = leadsBody.querySelector('tr.lead-row[data-id="' + ref.id + '"]');
+          var inp = row && row.nextElementSibling && row.nextElementSibling.querySelector('.appt-new .appt-at');
+          if(inp) inp.focus({ preventScroll: true });
+        }, 400);
+      }).catch(function(err){
+        btn.disabled = false;
+        console.error('Lead konnte nicht angelegt werden:', err);
+        nlSetMsg('Nicht gespeichert: ' + escapeHtml(err && err.message || String(err)), 'err');
+      });
+    });
   }
 
   var callbackCard = document.getElementById('callbackCard');
@@ -1954,6 +2084,7 @@
   function leadAdKey(doc){
     var lead = doc.data();
     if(isPolizzen(lead)) return 'polizzen';
+    if(isManual(lead)) return 'manuell';
     if(lead.source !== 'erstgespraech_funnel') return 'kontakt';
     var a = leadAttribution[doc.id];
     if(!a) return '__unknown';
@@ -1964,13 +2095,16 @@
     allLeadDocs.forEach(function(doc){ var a = leadAttribution[doc.id]; if(a && a.ad && campaignOfAd(a.ad)) ads[a.ad] = 1; });
     setSelectOptions(qualitySource, optHtml('alle', 'Alle Quellen')
       + '<optgroup label="Art der Anfrage">' + optHtml('typ:funnel', 'Erstgespräch-Fragebogen') + optHtml('typ:polizzen', 'Polizzen-Check')
-      + optHtml('typ:kontakt', 'Kontaktformular') + '</optgroup>'
+      + optHtml('typ:kontakt', 'Kontaktformular') + optHtml('typ:manuell', 'Manuell angelegt') + '</optgroup>'
       + campaignOptionsHtml(ads)
       + '<optgroup label="Sonstiges">' + optHtml('__none', 'Fragebogen ohne Anzeige') + optHtml('__unknown', 'Fragebogen, Anzeige unbekannt') + '</optgroup>');
   }
   function qualityMatches(doc, filter){
-    if(filter === 'alle') return true;
     var lead = doc.data();
+    // Manuell angelegte Leads kamen nicht über die Website: nur wenn ausdrücklich gewählt
+    if(filter === 'typ:manuell') return isManual(lead);
+    if(isManual(lead)) return false;
+    if(filter === 'alle') return true;
     if(filter === 'typ:funnel') return lead.source === 'erstgespraech_funnel';
     if(filter === 'typ:kontakt') return lead.source !== 'erstgespraech_funnel' && !isPolizzen(lead);
     if(filter === 'typ:polizzen') return isPolizzen(lead);

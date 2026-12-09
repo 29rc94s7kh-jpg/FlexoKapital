@@ -2,12 +2,13 @@
 //
 // POST /api/cal     (nur Raphael, mit Firebase-Login-Token)
 //   { action: 'eventtypes' }                                    -> Terminarten in Cal.com
-//   { action: 'book', type, start, name, email, phone }         -> Buchung anlegen
+//   { action: 'book', type, topic, start, name, email, phone }  -> Buchung anlegen
+//        topic 'polizzen' (ab 9.12.2026): erster Termin mit der Terminart „Polizzen-Check“
 //   { action: 'reschedule', uid, start }                        -> Buchung verschieben
 //   { action: 'cancel', uid, reason }                           -> Buchung absagen
 // Der Cal.com-Schlüssel liegt als Secret CAL_API_KEY in Cloudflare und verlässt den Worker nie.
 //
-// GET /api/kalender?s=<Start ISO>&d=<Minuten>&t=erst|beratung&v=<Videolink>
+// GET /api/kalender?s=<Start ISO>&d=<Minuten>&t=erst|beratung|pc&v=<Videolink>
 //   -> .ics-Datei zum Speichern im Kalender (keine persönlichen Daten in der Adresse)
 
 const ALLOWED_EMAIL = 'raphi.fruehwirth@gmail.com';
@@ -95,18 +96,24 @@ async function eventTypes(env) {
   typeCache = { list, until: Date.now() + 10 * 60 * 1000 };
   return list;
 }
-// Terminart per Name finden: "Kennenlerngespräch" (oder "Erstgespräch") bzw. "Folgeberatung" (oder "Beratung") im Titel oder in der Adresse
-async function eventTypeFor(env, type) {
-  const list = await eventTypes(env);
+// Terminart per Name finden: "Kennenlerngespräch" (oder "Erstgespräch") bzw. "Folgeberatung" (oder "Beratung") im Titel oder in der Adresse.
+// Polizzen-Check (ab 9.12.2026): erster Termin eines Polizzen-Check-Leads → Terminart mit "Polizz" im Titel oder in der Adresse.
+// Diese Terminart wird für Kennenlerngespräch/Folgeberatung nie genommen, auch wenn ihr Name "Beratung" enthält.
+export function pickEventType(list, type, topic) {
+  const isPc = function (t) { return /polizz/i.test(t.title) || /polizz/i.test(t.slug); };
+  const pc = topic === 'polizzen' && type !== 'beratung';
   // Erstgespräch: auch "Kennenlerngespräch" zählt dazu
   const want = type === 'beratung' ? /berat/i : /erst|kennenlern/i;
-  const hits = list.filter(function (t) { return want.test(t.title) || want.test(t.slug); });
+  const hits = list.filter(function (t) { return pc ? isPc(t) : (!isPc(t) && (want.test(t.title) || want.test(t.slug))); });
   hits.sort(function (a, b) { return (a.hidden ? 1 : 0) - (b.hidden ? 1 : 0); });
   if (!hits.length) {
-    throw new Error('In Cal.com gibt es keine Terminart mit „' + (type === 'beratung' ? 'Folgeberatung' : 'Kennenlerngespräch') + '“ im Namen. Vorhanden: ' +
+    throw new Error('In Cal.com gibt es keine Terminart mit „' + (pc ? 'Polizzen-Check' : type === 'beratung' ? 'Folgeberatung' : 'Kennenlerngespräch') + '“ im Namen. Vorhanden: ' +
       (list.map(function (t) { return t.title; }).join(', ') || 'keine'));
   }
   return hits[0];
+}
+async function eventTypeFor(env, type, topic) {
+  return pickEventType(await eventTypes(env), type, topic);
 }
 function bookingResult(b) {
   b = Array.isArray(b) ? b[0] : b;
@@ -136,7 +143,7 @@ export async function handleCal(request, env) {
       const start = new Date(body.start);
       if (isNaN(start)) return json(400, { error: 'Startzeit fehlt' });
       if (!body.email) return json(400, { error: 'Für Cal.com braucht der Lead eine E-Mail-Adresse.' });
-      const et = await eventTypeFor(env, body.type);
+      const et = await eventTypeFor(env, body.type, body.topic);
       const attendee = { name: String(body.name || 'Interessent').slice(0, 120), email: String(body.email).slice(0, 200), timeZone: 'Europe/Vienna', language: 'de' };
       if (/^\+\d{8,15}$/.test(body.phone || '')) attendee.phoneNumber = body.phone;
       const b = await cal(env, '/bookings', V_BOOKINGS, 'POST', {
@@ -180,13 +187,13 @@ export function handleIcs(request) {
   if (isNaN(start)) return new Response('Termin fehlt', { status: 400 });
   const dur = Math.min(Math.max(parseInt(q.get('d'), 10) || 30, 5), 240);
   const end = new Date(start.getTime() + dur * 60000);
-  const type = q.get('t') === 'beratung' ? 'beratung' : 'erst';
+  const type = q.get('t') === 'beratung' ? 'beratung' : q.get('t') === 'pc' ? 'pc' : 'erst';
   let video = '';
   try {
     const v = new URL(q.get('v') || '');
     if (v.protocol === 'https:' && VIDEO_HOSTS.test(v.hostname)) video = v.toString();
   } catch (e) { video = ''; }
-  const title = (type === 'beratung' ? 'Folgeberatung' : 'Kennenlerngespräch') + ' mit flexo.kapital';
+  const title = (type === 'beratung' ? 'Folgeberatung' : type === 'pc' ? 'Polizzen-Check' : 'Kennenlerngespräch') + ' mit flexo.kapital';
   const desc = (video ? 'Link zum Videocall: ' + video + '\n\n' : '') + 'Raphael Frühwirth, flexo.kapital\nhttps://www.flexokapital.at';
   const lines = [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//flexo.kapital//Termin//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',

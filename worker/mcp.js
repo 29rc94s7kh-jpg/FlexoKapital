@@ -111,12 +111,20 @@ async function loadLeads(tok) {
   leads.sort(function (a, b) { return (toDate(b.data.createdAt) || 0) - (toDate(a.data.createdAt) || 0); });
   return leads;
 }
+// Manuell im Dashboard angelegt (ab 9.12.2026): source 'manuell', thema 'polizzen_check' | 'kapitalanlage'.
+// Kam nicht über die Website, zählt nie als Anzeigen-Lead.
+function isManual(l) { return l.source === 'manuell'; }
+function isPcTopic(l) { return l.source === 'polizzen_check' || (isManual(l) && l.thema === 'polizzen_check'); }
+function quelleOf(l) {
+  if (isManual(l)) return 'Manuell angelegt (' + (l.thema === 'polizzen_check' ? 'Polizzen-Check' : 'Kapitalanlage') + ')';
+  return l.source === 'erstgespraech_funnel' ? 'Fragebogen' : l.source === 'polizzen_check' ? 'Polizzen-Check' : 'Kontaktformular';
+}
 function leadOut(d) {
   const l = d.data;
   const c = toDate(l.createdAt);
   return Object.assign({ id: d.id, eingang: viennaTime(c), alter_stunden: c ? Math.round((Date.now() - c) / 36e5) : null,
-    quelle: l.source === 'erstgespraech_funnel' ? 'Fragebogen' : l.source === 'polizzen_check' ? 'Polizzen-Check' : 'Kontaktformular',
-    zuordnung: d.attribution || (l.source === 'erstgespraech_funnel' || l.source === 'polizzen_check' ? 'unbekannt' : 'Kontaktformular') }, toPlain(l));
+    quelle: quelleOf(l),
+    zuordnung: d.attribution || (isManual(l) ? 'manuell angelegt, keine Anzeige' : l.source === 'erstgespraech_funnel' || l.source === 'polizzen_check' ? 'unbekannt' : 'Kontaktformular') }, toPlain(l));
 }
 function matchesLead(d, a, r) {
   const l = d.data;
@@ -128,7 +136,8 @@ function matchesLead(d, a, r) {
   if (a.status) { const st = l.status || 'neu'; if (st !== a.status) return false; }
   if (a.quelle === 'fragebogen' && l.source !== 'erstgespraech_funnel') return false;
   if (a.quelle === 'polizzen' && l.source !== 'polizzen_check') return false;
-  if (a.quelle === 'kontakt' && (l.source === 'erstgespraech_funnel' || l.source === 'polizzen_check')) return false;
+  if (a.quelle === 'kontakt' && (l.source === 'erstgespraech_funnel' || l.source === 'polizzen_check' || isManual(l))) return false;
+  if (a.quelle === 'manuell' && !isManual(l)) return false;
   if (a.anzeigengruppe && !(d.attribution && adsetMatches(d.attribution.anzeigengruppe, a.anzeigengruppe))) return false;
   if (a.anzeige && !(d.attribution && d.attribution.anzeige === normAdName(a.anzeige))) return false;
   if (a.nicht_angerufen && ((l.calls || []).length || l.status)) return false;
@@ -201,7 +210,10 @@ function quality(leads, a) {
     const at = d.attribution;
     let k = 'alle';
     const pc = l.source === 'polizzen_check';
-    if (gruppe === 'anzeigengruppe') k = pc ? 'Polizzen-Check' : l.source !== 'erstgespraech_funnel' ? 'Kontaktformular' : at ? (at.anzeigengruppe || (at.anzeige ? 'andere Anzeige: ' + at.anzeige : 'Fragebogen ohne Anzeige')) : 'Fragebogen, Anzeige unbekannt';
+    // Manuell angelegte Leads nur als eigene Gruppe, nie in "alle" (Lead-Qualität bewertet Website-Leads)
+    if (isManual(l) && gruppe === 'keine') return;
+    if (isManual(l)) k = 'Manuell angelegt';
+    else if (gruppe === 'anzeigengruppe') k = pc ? 'Polizzen-Check' : l.source !== 'erstgespraech_funnel' ? 'Kontaktformular' : at ? (at.anzeigengruppe || (at.anzeige ? 'andere Anzeige: ' + at.anzeige : 'Fragebogen ohne Anzeige')) : 'Fragebogen, Anzeige unbekannt';
     else if (gruppe === 'anzeige') k = pc ? 'Polizzen-Check' : l.source !== 'erstgespraech_funnel' ? 'Kontaktformular' : at ? (at.anzeige || 'Fragebogen ohne Anzeige') : 'Fragebogen, Anzeige unbekannt';
     else if (gruppe === 'quelle') k = l.source === 'erstgespraech_funnel' ? 'Fragebogen' : pc ? 'Polizzen-Check' : 'Kontaktformular';
     const g = groups[k] || (groups[k] = { leads: 0, angerufen: 0, erreicht: 0, kennenlern_vereinbart: 0, kennenlern_offen: 0, kennenlern_stattgefunden: 0,
@@ -242,18 +254,21 @@ async function overview(tok) {
     const l = d.data, c = toDate(l.createdAt);
     const st = l.status || 'neu';
     status[st] = (status[st] || 0) + 1;
-    if (c && (!lastLead || c > lastLead)) lastLead = c;
+    if (c && !isManual(l) && (!lastLead || c > lastLead)) lastLead = c;
     if (!l.status && !(l.calls || []).length) open.push({ id: d.id, name: l.name || [l.vorname, l.nachname].filter(Boolean).join(' '), eingang: viennaTime(c), stunden: c ? Math.round((Date.now() - c) / 36e5) : null, zuordnung: d.attribution || null });
     apptsOf(l).forEach(function (x) {
       const t = toDate(x.at);
-      if (t && !x.result && t > new Date(Date.now() - 6 * 36e5)) upcoming.push({ lead_id: d.id, name: l.name || [l.vorname, l.nachname].filter(Boolean).join(' '), art: x.type === 'beratung' ? 'Folgeberatung' : 'Kennenlerngespräch', zeit: viennaTime(t) });
+      if (t && !x.result && t > new Date(Date.now() - 6 * 36e5)) upcoming.push({ lead_id: d.id, name: l.name || [l.vorname, l.nachname].filter(Boolean).join(' '), art: x.type === 'beratung' ? 'Folgeberatung' : isPcTopic(l) ? 'Polizzen-Check' : 'Kennenlerngespräch', zeit: viennaTime(t) });
     });
   });
   upcoming.sort(function (a, b) { return a.zeit < b.zeit ? -1 : 1; });
   return {
     stand: viennaTime(new Date()),
-    leads: { aktiv: active.length, letzte_7_tage: active.filter(function (d) { const c = toDate(d.data.createdAt); return c && c > weekAgo; }).length,
-      nach_status: status, letzter_eingang: viennaTime(lastLead), noch_nicht_angerufen: open },
+    leads: { aktiv: active.length,
+      letzte_7_tage: active.filter(function (d) { const c = toDate(d.data.createdAt); return c && c > weekAgo && !isManual(d.data); }).length,
+      manuell_angelegt_letzte_7_tage: active.filter(function (d) { const c = toDate(d.data.createdAt); return c && c > weekAgo && isManual(d.data); }).length,
+      nach_status: status, letzter_eingang: viennaTime(lastLead), noch_nicht_angerufen: open,
+      hinweis: 'letzte_7_tage und letzter_eingang zählen nur Website-Anfragen; manuell im Dashboard angelegte Leads (quelle "Manuell angelegt …") separat.' },
     anstehende_termine: upcoming,
     trichter_letzte_7_tage: f7.gruppen,
     hinweis: 'Trichter-Ereignisse siehe Werkzeug "trichter". Für Details zu einem Lead: "lead".'
@@ -272,7 +287,7 @@ const TOOLS = [
       seit: { type: 'string', description: 'Eingang ab, z. B. 2026-12-01 oder 2026-12-01 18:00 (Wiener Zeit)' },
       bis: { type: 'string', description: 'Eingang vor (exklusiv)' },
       status: { type: 'string', enum: ['neu', 'kontaktiert', 'termin', 'abschluss', 'kein_interesse'] },
-      quelle: { type: 'string', enum: ['fragebogen', 'polizzen', 'kontakt'], description: 'fragebogen = Erstgespräch-Fragebogen, polizzen = Polizzen-Check (ab 6.12.2026), kontakt = Kontaktformular' },
+      quelle: { type: 'string', enum: ['fragebogen', 'polizzen', 'kontakt', 'manuell'], description: 'fragebogen = Erstgespräch-Fragebogen, polizzen = Polizzen-Check (ab 6.12.2026), kontakt = Kontaktformular, manuell = im Dashboard von Raphael angelegt (ab 9.12.2026, keine Anzeige)' },
       anzeigengruppe: { type: 'string', description: 'Teil des Namens, z. B. "03" oder "Zwischending"' },
       anzeige: { type: 'string', description: 'Genauer Anzeigenname, z. B. "H - Ad 05.12.2026"' },
       suche: { type: 'string', description: 'Name, E-Mail oder Telefonnummer (auch Ziffernfolge)' },

@@ -692,3 +692,55 @@ body.ds-intro .band{animation:dsBand .7s var(--ease-out) .12s backwards;transfor
 .pz-del:hover{background:var(--warn);}
 @media (hover:none){ .pz-del{opacity:1;} }
 .pz-when{margin:10px 0 0;font-size:12px;color:var(--muted);}
+
+/* ---- Lead manuell anlegen (ab 9.12.2026, js/dashboard.js „Lead manuell anlegen“) ---- */
+.section-head-row{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+.nl-open{padding:9px 16px;font-size:13.5px;}
+.nl-open[aria-expanded="true"]{background:var(--surface);color:var(--text-dim);border-color:var(--border-strong);box-shadow:none;}
+.nl-card{display:flex;flex-direction:column;gap:16px;max-width:760px;margin:0 0 16px;padding:18px 18px 16px;
+  background:var(--surface);border:1px solid rgba(255,255,255,.75);border-radius:var(--r-m);box-shadow:var(--shadow-card);
+  animation:nlIn .28s var(--ease-out);}
+.nl-card[hidden]{display:none;}
+@keyframes nlIn{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:none;}}
+.nl-head h3{margin:0;font-size:16px;font-weight:800;letter-spacing:-.01em;}
+.nl-head p{margin:4px 0 0;font-size:13px;color:var(--muted);line-height:1.45;}
+.nl-topic{border:0;margin:0;padding:0;min-width:0;}
+.nl-topic legend,.nl-grid label{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700;}
+.nl-topic legend{padding:0;margin-bottom:6px;}
+.nl-seg{display:inline-flex;gap:4px;padding:4px;border-radius:var(--r-s);background:var(--field);border:1px solid var(--border-strong);max-width:100%;}
+.nl-seg label{position:relative;cursor:pointer;}
+.nl-seg input{position:absolute;opacity:0;width:1px;height:1px;}
+.nl-seg span{display:block;padding:8px 16px;border-radius:9px;font-size:14px;font-weight:700;color:var(--text-dim);white-space:nowrap;
+  transition:background .2s ease,color .2s ease,box-shadow .2s ease;}
+.nl-seg label:hover span{color:var(--text);background:var(--surface-2);}
+.nl-seg input:checked + span{background:var(--accent);color:#fff;box-shadow:0 8px 18px -10px var(--accent);}
+.nl-seg input[value="polizzen_check"]:checked + span{background:var(--success);box-shadow:0 8px 18px -10px var(--success);}
+.nl-seg input:focus-visible + span{outline:2px solid var(--focus);outline-offset:2px;}
+.nl-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;}
+.nl-grid label{display:flex;flex-direction:column;gap:5px;}
+.nl-grid .nl-wide{grid-column:1 / -1;}
+.nl-opt{text-transform:none;letter-spacing:0;font-weight:500;color:var(--muted);opacity:.85;}
+.nl-grid input,.nl-grid textarea{font-family:inherit;font-size:14px;color:var(--text);text-transform:none;letter-spacing:0;font-weight:400;
+  background-color:var(--field);border:1px solid var(--border-strong);border-radius:var(--r-s);padding:9px 12px;min-height:40px;width:100%;
+  transition:border-color .2s ease,box-shadow .2s ease;}
+.nl-grid textarea{resize:vertical;min-height:62px;line-height:1.45;}
+.nl-grid input:focus,.nl-grid textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft);}
+.nl-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.nl-msg{font-size:13px;color:var(--text-dim);line-height:1.45;flex:1 1 240px;min-width:0;}
+.nl-msg.err{color:var(--warn);font-weight:600;}
+.nl-msg.warn{color:var(--amber);}
+.nl-msg b{color:var(--text);}
+.nl-link{font:inherit;font-weight:700;color:var(--accent-ink);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px;}
+/* Quelle-Badge bei manuell angelegten Leads: Stift + Thema */
+.badge.manual{display:inline-flex;align-items:center;gap:5px;}
+.badge.manual svg{width:11px;height:11px;flex:none;}
+.appt-hint b{color:var(--success);}
+@media (max-width:600px){
+  .nl-card{padding:16px 14px 14px;}
+  .nl-grid{grid-template-columns:1fr;}
+  .nl-seg{display:flex;}
+  .nl-seg label{flex:1;}
+  .nl-seg span{text-align:center;padding:9px 10px;}
+  .nl-actions .btn{flex:1;}
+  .nl-msg{flex-basis:100%;}
+}
