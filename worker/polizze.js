@@ -3,17 +3,22 @@
 // (Danke-Schritt auf #polizzen-check oder Link in der Bestätigungsmail -> /polizze-hochladen.html?id=...).
 //
 // Speicher: Cloudflare R2, Bindung POLIZZEN (Bucket „flexokapital-polizzen“, EU). Nie öffentlich erreichbar.
-// Hochladen  POST /api/polizze/upload?id=<Lead-ID>&name=<Dateiname>   (Datei roh im Body)
+// Ablauf (ab 9.12.2026 abends, wie ein Mail-Anhang): Datei wird beim Auswählen hochgeladen, liegt aber nur als
+// Entwurf unter „entwurf/<Lead-ID>/“ (Raphael sieht ihn nicht, Lebenszyklus-Regel löscht Entwürfe nach 1 Tag).
+// Erst „Abschicken“ (mit Zustimmung) verschiebt die Entwürfe nach „polizzen/<Lead-ID>/“ und schickt die Push-Nachricht.
+// Hochladen  POST /api/polizze/upload?id=<Lead-ID>&name=<Dateiname>   (Datei roh im Body) -> {ok, file}
 //            ohne Login, aber nur in den Ordner eines Leads (Firestore-Dokument-ID, 20 Zeichen, nicht erratbar),
 //            nur PDF/JPG/PNG/HEIC/WEBP (am Dateiinhalt geprüft, nicht an der Endung), max. 15 MB pro Datei,
 //            max. 20 Dateien pro Lead, nur von flexokapital.at (lokal: localhost).
-// Fertig     POST /api/polizze/done?id=<Lead-ID>   -> Push an Raphael „Polizze hochgeladen“ (höchstens alle 10 Min.)
+// Entfernen  POST /api/polizze/remove?id=<Lead-ID>&f=<Datei>   -> nur Entwürfe (Abgeschicktes löscht nur Raphael)
+// Abschicken POST /api/polizze/send?id=<Lead-ID>   -> Entwürfe an Raphael + Push „Polizze hochgeladen“ (höchstens alle 10 Min.)
+//            (POST /api/polizze/done macht dasselbe – für ältere, noch zwischengespeicherte Seiten)
 // Dashboard  GET  /api/polizze/summary            -> Anzahl Dateien je Lead
 //            GET  /api/polizze/list?id=<Lead-ID>   -> Dateien eines Leads
 //            GET  /api/polizze/file?key=<Schlüssel> -> Datei ansehen
 //            DELETE /api/polizze/file?key=<Schlüssel> -> Datei löschen
 //            alle nur mit Raphaels Login (Firebase-ID-Token im Authorization-Header, wie bei Cal.com).
-// Aufräumen: Lebenszyklus-Regel im Bucket löscht alles unter „polizzen/“ nach 90 Tagen.
+// Aufräumen: Lebenszyklus-Regeln im Bucket – „polizzen/“ nach 90 Tagen, „entwurf/“ nach 1 Tag.
 import { verifyFirebaseToken } from './cal.js';
 import { notifyAll } from './lead-notify.js';
 
@@ -22,6 +27,7 @@ const MAX_BYTES = 15 * 1024 * 1024;
 const MAX_FILES = 20;
 const ID_RE = /^[A-Za-z0-9]{20}$/;
 const KEY_RE = /^polizzen\/[A-Za-z0-9]{20}\/[0-9]{13}-[a-z0-9]{6}\.(pdf|jpg|png|webp|heic|avif)$/;
+const FILE_RE = /^[0-9]{13}-[a-z0-9]{6}\.(pdf|jpg|png|webp|heic|avif)$/;
 const NOTIFY_EVERY_MS = 10 * 60 * 1000;
 
 function json(status, data) {
@@ -60,8 +66,8 @@ function rand6() {
   const a = crypto.getRandomValues(new Uint8Array(6));
   return Array.from(a, function (x) { return 'abcdefghijklmnopqrstuvwxyz0123456789'[x % 36]; }).join('');
 }
-async function listLead(env, id) {
-  const res = await env.POLIZZEN.list({ prefix: 'polizzen/' + id + '/', limit: 100, include: ['httpMetadata', 'customMetadata'] });
+async function listLead(env, id, folder) {
+  const res = await env.POLIZZEN.list({ prefix: (folder || 'polizzen') + '/' + id + '/', limit: 100, include: ['httpMetadata', 'customMetadata'] });
   return res.objects;
 }
 async function requireLogin(request) {
@@ -80,39 +86,58 @@ async function upload(request, env, url) {
   if (buf.length > MAX_BYTES) return json(413, { error: 'Datei zu groß (max. 15 MB)' });
   const kind = sniff(buf);
   if (!kind) return json(415, { error: 'Bitte nur PDF oder Fotos (JPG, PNG, HEIC)' });
-  const existing = await listLead(env, id);
-  if (existing.length >= MAX_FILES) return json(429, { error: 'Es sind schon genug Dateien da (max. ' + MAX_FILES + ')' });
-  const key = 'polizzen/' + id + '/' + Date.now() + '-' + rand6() + '.' + kind.ext;
+  const existing = (await listLead(env, id, 'polizzen')).length + (await listLead(env, id, 'entwurf')).length;
+  if (existing >= MAX_FILES) return json(429, { error: 'Es sind schon genug Dateien da (max. ' + MAX_FILES + ')' });
+  const file = Date.now() + '-' + rand6() + '.' + kind.ext;
   const name = cleanName(url.searchParams.get('name')) || ('Polizze.' + kind.ext);
-  await env.POLIZZEN.put(key, buf, {
+  await env.POLIZZEN.put('entwurf/' + id + '/' + file, buf, {
     httpMetadata: { contentType: kind.type },
     customMetadata: { name: name, uploaded: new Date().toISOString() }
   });
-  return json(200, { ok: true, count: existing.length + 1 });
+  return json(200, { ok: true, file: file, count: existing + 1 });
 }
 
-// ---------- öffentlich: fertig -> Push an Raphael ----------
-async function done(request, env, url) {
+// ---------- öffentlich: Entwurf entfernen (vor dem Abschicken) ----------
+async function remove(request, env, url) {
+  if (request.method !== 'POST') return json(405, { error: 'POST erwartet' });
+  if (!originOk(request, url)) return json(403, { error: 'Herkunft nicht erlaubt' });
+  const id = url.searchParams.get('id') || '', f = url.searchParams.get('f') || '';
+  if (!ID_RE.test(id) || !FILE_RE.test(f)) return json(400, { error: 'Ungültige Datei' });
+  await env.POLIZZEN.delete('entwurf/' + id + '/' + f);
+  return json(200, { ok: true });
+}
+
+// ---------- öffentlich: abschicken -> Entwürfe an Raphael + Push ----------
+async function send(request, env, url) {
   if (request.method !== 'POST') return json(405, { error: 'POST erwartet' });
   if (!originOk(request, url)) return json(403, { error: 'Herkunft nicht erlaubt' });
   const id = url.searchParams.get('id') || '';
   if (!ID_RE.test(id)) return json(400, { error: 'Ungültiger Link' });
-  const files = await listLead(env, id);
-  const recent = files.filter(function (o) { return Date.now() - new Date(o.uploaded).getTime() < 30 * 60 * 1000; });
-  if (!recent.length) return json(200, { ok: true, sent: 0 });
+  const drafts = await listLead(env, id, 'entwurf');
+  let moved = 0;
+  for (const o of drafts) {
+    const obj = await env.POLIZZEN.get(o.key);
+    if (!obj) continue;
+    const meta = Object.assign({}, obj.customMetadata || {}, { sent: new Date().toISOString() });
+    await env.POLIZZEN.put('polizzen/' + id + '/' + o.key.split('/').pop(), await obj.arrayBuffer(), { httpMetadata: obj.httpMetadata, customMetadata: meta });
+    await env.POLIZZEN.delete(o.key);
+    moved++;
+  }
+  if (!moved) return json(200, { ok: true, moved: 0, sent: 0 });
+  const recent = drafts.slice(0, moved);
   // höchstens alle 10 Minuten eine Mitteilung pro Lead
   const markKey = 'meta/notified/' + id;
   const mark = await env.POLIZZEN.head(markKey);
-  if (mark && Date.now() - new Date(mark.uploaded).getTime() < NOTIFY_EVERY_MS) return json(200, { ok: true, sent: 0 });
+  if (mark && Date.now() - new Date(mark.uploaded).getTime() < NOTIFY_EVERY_MS) return json(200, { ok: true, moved: moved, sent: 0 });
   await env.POLIZZEN.put(markKey, '1');
-  if (!env.VAPID_PRIVATE_KEY || isLocal(url)) return json(200, { ok: true, sent: 0, note: 'lokal: keine Mitteilung' });
+  if (!env.VAPID_PRIVATE_KEY || isLocal(url)) return json(200, { ok: true, moved: moved, sent: 0, note: 'lokal: keine Mitteilung' });
   const n = recent.length;
   const res = await notifyAll(env, {
     title: 'Polizze hochgeladen',
     body: n === 1 ? 'Zu einem Polizzen-Check wurde eine Datei hochgeladen.' : 'Zu einem Polizzen-Check wurden ' + n + ' Dateien hochgeladen.',
     tag: 'polizze-' + id
   });
-  return json(200, { ok: true, sent: res.sent });
+  return json(200, { ok: true, moved: moved, sent: res.sent });
 }
 
 // ---------- Dashboard (nur Raphael) ----------
@@ -168,7 +193,8 @@ export async function handlePolizze(request, env) {
   const action = url.pathname.replace(/^\/api\/polizze\/?/, '');
   try {
     if (action === 'upload') return await upload(request, env, url);
-    if (action === 'done') return await done(request, env, url);
+    if (action === 'remove') return await remove(request, env, url);
+    if (action === 'send' || action === 'done') return await send(request, env, url);
     if (action === 'summary') return await summary(request, env);
     if (action === 'list') return await list(request, env, url);
     if (action === 'file') return await file(request, env, url);
