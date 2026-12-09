@@ -70,6 +70,7 @@
     if(top < 70 || top > window.innerHeight * 0.6) stage.scrollIntoView({behavior: prefersReduced ? 'auto' : 'smooth', block:'start'});
   }
   function reset(){
+    if(uploader) uploader.reset();
     state.answers = {};
     stage.querySelectorAll('.funnel-opt.selected').forEach(function(b){ b.classList.remove('selected'); });
     var f = document.getElementById('pcContactForm'); if(f) f.reset();
@@ -179,6 +180,20 @@
     return '+' + d;
   }
 
+  // ---- Polizze hochladen im Danke-Schritt (ab 9.12.2026, js/polizze-upload.js, Server worker/polizze.js) ----
+  // Freiwillig und erst nach dem Absenden: kostet keine Anfrage. Der Hinweis „Foto an office@…“ erscheint nur,
+  // wenn der Upload nicht geht. Der Link für später kommt als {{upload_link}} in die Bestätigungsmail.
+  var photoHint = document.getElementById('pcPhotoHint');
+  var uploadBox = document.getElementById('pcUpload');
+  var uploader = (uploadBox && window.flexoPolizzeUpload) ? window.flexoPolizzeUpload.create(uploadBox, {
+    datenschutzHref: '/#datenschutz',
+    onState: function(s){ if(photoHint) photoHint.hidden = s !== 'off'; }
+  }) : null;
+  // Lokale Vorschau des Danke-Schritts ohne echte Anfrage: http://localhost:…/#polizzen-check?vorschau=danke
+  if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /vorschau=danke/.test(location.hash)){
+    setTimeout(function(){ goTo(DONE); if(uploader) uploader.setLead('vorschau'); }, 300);
+  }
+
   var form = document.getElementById('pcContactForm');
   if(form) form.addEventListener('submit', function(e){
     e.preventDefault();
@@ -208,15 +223,22 @@
       setTimeout(function(){ goTo(DONE); fb.buttonState(btn, null); btn.disabled = false; }, prefersReduced ? 0 : 650);
     }
     if(fb && btn){ btn.disabled = true; fb.buttonState(btn, 'loading'); }
+    // Upload wartet auf die Lead-ID; kommt sie nicht innerhalb von 10 s (offline, blockiert), Hinweis „Foto an office@…“.
+    // Kommt sie später doch noch, wird der Upload wieder freigeschaltet.
+    var uploadTimer = null;
+    if(uploader){ uploader.wait(); uploadTimer = setTimeout(function(){ uploader.unavailable(); }, 10000); }
     api.saveLead(payload).then(function(res){
+      clearTimeout(uploadTimer);
       if(res.ok){
         api.logVisitEvent('pc_abgeschickt');
         api.notifyNewLead('polizzen');
         api.trackMeta('Lead', {content_category: 'polizzen_check'});
-        api.sendConfirmationEmail(api.TEMPLATE_FUNNEL, {name: first, email: email, phone: tel, note: note});
+        api.sendConfirmationEmail(api.TEMPLATE_FUNNEL, {pc: 'ja', bt: 'Deine Anfrage zum Polizzen-Check', name: first, email: email, phone: tel, note: note,
+          upload_link: res.id ? location.origin + '/polizze-hochladen?id=' + res.id : ''});
       }
+      if(uploader){ if(res.ok && res.id) uploader.setLead(res.id); else uploader.unavailable(); }
       finish();
-    }, finish);
+    }, function(){ clearTimeout(uploadTimer); if(uploader) uploader.unavailable(); finish(); });
     setTimeout(finish, 1500);
   });
 })();

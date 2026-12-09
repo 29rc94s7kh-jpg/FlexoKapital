@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="css/styles.css">
 <link rel="stylesheet" href="css/motion.css">
 <link rel="stylesheet" href="css/light.css">
+<link rel="stylesheet" href="css/polizze-upload.css">
 
 
 </head>
@@ -541,6 +542,8 @@
             <h2>Danke — geschafft!</h2>
             <p>Deine Angaben sind bei uns angekommen.</p>
           </div>
+          <!-- Polizze hochladen (ab 9.12.2026, js/polizze-upload.js) -->
+          <div id="pcUpload"></div>
           <div class="funnel-booking-card">
             <div class="funnel-booking-icon">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.362 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.338 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
@@ -548,7 +551,7 @@
             <div>
               <h3>Wir melden uns persönlich bei dir.</h3>
               <p>Wir rufen dich in der Regel innerhalb von 1–2 Werktagen an, um kurz deine Situation zu besprechen und gemeinsam einen passenden Termin zu finden.</p>
-              <p>Halte bis dahin deine Polizze oder die letzte Wertmitteilung bereit. Wenn du magst, schick uns vorab ein Foto an <a href="mailto:office@flexokapital.at">office@flexokapital.at</a>.</p>
+              <p id="pcPhotoHint">Halte bis dahin deine Polizze oder die letzte Wertmitteilung bereit. Wenn du magst, schick uns vorab ein Foto an <a href="mailto:office@flexokapital.at">office@flexokapital.at</a>.</p>
             </div>
             <button class="cta-btn ghost" data-nav="start" type="button">Zurück zur Startseite</button>
           </div>
@@ -798,27 +801,33 @@
         <p>Diese Website wird über Cloudflare (Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, USA) bereitgestellt. Beim Aufruf der Website werden dabei automatisch technische Zugriffsdaten (z. B. IP-Adresse, Datum/Uhrzeit, aufgerufene Seite, Browsertyp) in Logfiles gespeichert. Diese Daten dienen der Sicherstellung eines störungsfreien Betriebs und werden nicht mit anderen Datenquellen zusammengeführt. Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse am sicheren Betrieb). Eine Datenübermittlung in die USA ist dabei möglich; sie stützt sich auf den Angemessenheitsbeschluss der EU-Kommission zum EU-US Data Privacy Framework, ergänzend auf die EU-Standardvertragsklauseln (Art. 46 DSGVO). Schriftarten (Plus Jakarta Sans) werden lokal von unserem eigenen Server ausgeliefert — es findet keine Verbindung zu Google-Servern statt und es werden dabei keine Daten an Google übertragen.</p>
 
         <h3>4. Kontaktformular, Erstgespräch und Polizzen-Check</h3>
-        <p>Bei Nutzung des Kontaktformulars werden die eingegebenen Daten (Name, E-Mail-Adresse, Nachricht) zur Bearbeitung der Anfrage gespeichert und verarbeitet. Bei Anfrage eines kostenlosen Erstgesprächs werden zusätzlich Telefonnummer und optional eine Nachricht erfasst. Bei Anfrage eines kostenlosen Polizzen-Checks erfassen wir Vorname, Telefonnummer, E-Mail-Adresse, optional eine Nachricht sowie deine Angaben zum bestehenden Vertrag (Anliegen, Vertragsart, Beginn und Ablauf). Schickst du uns vorab ein Foto deiner Polizze per E-Mail, verwenden wir es nur für den Check. Zur Vereinbarung des Erstgesprächs kontaktieren wir dich telefonisch oder per E-Mail. Rechtsgrundlage jeweils: Art. 6 Abs. 1 lit. b DSGVO (vorvertragliche Maßnahme). Die Daten werden gelöscht, sobald sie für die Bearbeitung nicht mehr erforderlich sind, spätestens nach 24 Monaten.</p>
+        <p>Bei Nutzung des Kontaktformulars werden die eingegebenen Daten (Name, E-Mail-Adresse, Nachricht) zur Bearbeitung der Anfrage gespeichert und verarbeitet. Bei Anfrage eines kostenlosen Erstgesprächs werden zusätzlich Telefonnummer und optional eine Nachricht erfasst. Bei Anfrage eines kostenlosen Polizzen-Checks erfassen wir Vorname, Telefonnummer, E-Mail-Adresse, optional eine Nachricht sowie deine Angaben zum bestehenden Vertrag (Anliegen, Vertragsart, Beginn und Ablauf). Lädst du deine Polizze hoch oder schickst du sie uns per E-Mail, verwenden wir sie nur für den Check (siehe Abschnitt 5). Zur Vereinbarung des Erstgesprächs kontaktieren wir dich telefonisch oder per E-Mail. Rechtsgrundlage jeweils: Art. 6 Abs. 1 lit. b DSGVO (vorvertragliche Maßnahme). Die Daten werden gelöscht, sobald sie für die Bearbeitung nicht mehr erforderlich sind, spätestens nach 24 Monaten.</p>
 
-        <h3>5. Cookies und Tracking (Meta-Pixel)</h3>
+        <h3>5. Upload der Polizze</h3>
+        <p>Beim Polizzen-Check kannst du freiwillig Fotos oder ein PDF deiner Polizze hochladen. Eine Polizze enthält in der Regel Angaben wie Name, Geburtsdatum, Adresse, Vertragsnummer, Prämie und gegebenenfalls Bezugsberechtigte. Wir verwenden die Dateien ausschließlich, um deinen bestehenden Vertrag für den Check zu prüfen. Sie werden nicht an die EFS-AG oder sonstige Dritte weitergegeben.</p>
+        <p>Die Dateien werden verschlüsselt übertragen und bei Cloudflare R2 (Cloudflare, Inc.) gespeichert, und zwar ausschließlich in Rechenzentren innerhalb der EU. Zugriff darauf haben nur wir. Rechtsgrundlage ist deine Einwilligung, die du vor dem Hochladen per Häkchen erteilst (Art. 6 Abs. 1 lit. a DSGVO).</p>
+        <p>Die Dateien werden spätestens 90 Tage nach dem Hochladen automatisch gelöscht, auf Wunsch sofort. Du kannst deine Einwilligung jederzeit mit Wirkung für die Zukunft per E-Mail an <a href="mailto:office@flexokapital.at">office@flexokapital.at</a> widerrufen. Wir löschen die Dateien dann umgehend.</p>
+
+        <h3>6. Cookies und Tracking (Meta-Pixel)</h3>
         <p>Diese Website bindet das Meta-Pixel (Meta Platforms Ireland Limited, bei Datenübermittlung in die USA: Meta Platforms, Inc.) ein. Das Meta-Pixel wird ausschließlich nach ausdrücklicher Zustimmung über den Cookie-Banner aktiviert — ohne Zustimmung wird kein Skript geladen und es findet keine Datenübertragung an Meta statt. Zweck: Reichweitenmessung und Optimierung unserer Werbeanzeigen auf Facebook/Instagram. Rechtsgrundlage: Art. 6 Abs. 1 lit. a DSGVO (Einwilligung). Bei Zustimmung werden Daten (u. a. gekürzte IP-Adresse, Geräte- und Browserinformationen, Interaktionen auf der Website) auch in die USA übertragen; die Übermittlung stützt sich auf die EU-Standardvertragsklauseln (Art. 46 DSGVO) zwischen uns und Meta. Weitere Informationen: <a href="https://www.facebook.com/privacy/policy/" target="_blank" rel="noopener">Datenrichtlinie von Meta</a>. Die Einwilligung kann jederzeit mit Wirkung für die Zukunft über den Link „Cookie-Einstellungen" im Footer widerrufen werden.</p>
 
-        <h3>6. Verwendete externe Dienste</h3>
+        <h3>7. Verwendete externe Dienste</h3>
         <p>Zur Bearbeitung von Anfragen setzen wir folgende Auftragsverarbeiter ein:</p>
         <p><strong>Firebase/Firestore</strong> (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland) — Speicherung der über die Formulare eingegebenen Anfragedaten. Rechtsgrundlage: Art. 6 Abs. 1 lit. b und f DSGVO. Zusätzlich speichern wir dort eine anonyme Nutzungsstatistik zu den Fragebögen (Erstgespräch und Polizzen-Check): welcher Schritt erreicht wurde, die Herkunft des Besuchs (z. B. Werbeanzeige oder direkter Aufruf) und den Gerätetyp. Dafür werden weder Cookies noch sonstige Daten auf deinem Gerät gespeichert, und es werden keine Namen, Kontaktdaten oder IP-Adressen in dieser Statistik abgelegt. Rechtsgrundlage ist unser berechtigtes Interesse an der Verbesserung des Fragebogens (Art. 6 Abs. 1 lit. f DSGVO). Eine Datenübertragung in Drittländer (u. a. USA) ist dabei nicht ausgeschlossen und stützt sich, soweit erforderlich, auf die EU-Standardvertragsklauseln (Art. 46 DSGVO).</p>
         <p><strong>EmailJS</strong> — Versand der Benachrichtigungs-E-Mail bei Formularabsendung. Rechtsgrundlage: Art. 6 Abs. 1 lit. b und f DSGVO.</p>
+        <p><strong>Cloudflare R2</strong> (Cloudflare, Inc.) — Speicherung hochgeladener Polizzen in der EU, siehe Abschnitt 5. Rechtsgrundlage: Art. 6 Abs. 1 lit. a DSGVO.</p>
 
-        <h3>7. Weitergabe von Daten</h3>
+        <h3>8. Weitergabe von Daten</h3>
         <p>Eine automatisierte Weitergabe der über diese Website erfassten Daten an die Euro Finanz Service AG (EFS-AG) oder sonstige Dritte findet nicht statt. Im Rahmen eines persönlichen Erstgesprächs können Daten händisch gemeinsam mit dir erfasst werden; in diesem Fall erhältst du die gesonderte Datenschutzerklärung der EFS-AG direkt von dieser.</p>
 
-        <h3>8. Rechte der betroffenen Person</h3>
+        <h3>9. Rechte der betroffenen Person</h3>
         <p>Es besteht das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit sowie Widerspruch gegen die Verarbeitung personenbezogener Daten (Art. 15–21 DSGVO). Anfragen dazu bitte an die oben genannte Kontaktadresse.</p>
 
-        <h3>9. Beschwerderecht</h3>
+        <h3>10. Beschwerderecht</h3>
         <p>Es besteht das Recht auf Beschwerde bei der österreichischen Datenschutzbehörde:<br>Österreichische Datenschutzbehörde, Barichgasse 40–42, 1030 Wien, <a href="https://www.dsb.gv.at" target="_blank" rel="noopener">www.dsb.gv.at</a></p>
 
-        <h3>10. Änderungen dieser Erklärung</h3>
-        <p>Diese Datenschutzerklärung wird bei Bedarf angepasst, etwa bei Erweiterung der Website um neue Funktionen. Stand: 6. Dezember 2026</p>
+        <h3>11. Änderungen dieser Erklärung</h3>
+        <p>Diese Datenschutzerklärung wird bei Bedarf angepasst, etwa bei Erweiterung der Website um neue Funktionen. Stand: 9. Dezember 2026</p>
       </div>
     </div>
   </section>
@@ -855,6 +864,7 @@
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.13.0/firebase-firestore-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 <script src="js/main.js"></script>
+<script src="js/polizze-upload.js"></script>
 <script src="js/polizzen.js"></script>
 
 <!-- Cookie-Abfrage ab 8.12.2026: Fenster in der Mitte, „Akzeptieren“ hervorgehoben (Raphael), Doku flexokapital-cookie-zustimmung, Logik js/cookie-consent.js -->

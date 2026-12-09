@@ -9,6 +9,10 @@
   "observability": {
     "enabled": true
   },
+  // Polizzen-Upload (ab 9.12.2026): Bucket vorher in Cloudflare anlegen (Name genau so, Standort EU)
+  "r2_buckets": [
+    { "binding": "POLIZZEN", "bucket_name": "flexokapital-polizzen", "jurisdiction": "eu" }
+  ],
   "assets": {
     "directory": ".",
     "binding": "ASSETS",

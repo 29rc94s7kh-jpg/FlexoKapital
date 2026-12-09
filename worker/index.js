@@ -1,11 +1,12 @@
 // Cloudflare Worker: liefert die Website als statische Dateien aus und
-// beantwortet nur /api/* selbst (Push-Benachrichtigung bei neuem Lead, Cal.com, Kalender-Datei,
+// beantwortet nur /api/* selbst (Push-Benachrichtigung bei neuem Lead, Cal.com, Kalender-Datei, Polizzen-Upload,
 // Dashboard-Connector für Claude unter /api/mcp + Anmeldung unter /api/oauth/* und /.well-known/oauth-*)
 // und verschickt per Cron To-do-Erinnerungen.
 import { handleLeadNotify } from './lead-notify.js';
 import { runReminders } from './reminders.js';
 import { handleCal, handleIcs } from './cal.js';
 import { handleMcp } from './mcp.js';
+import { handlePolizze } from './polizze.js';
 import { protectedResourceMetadata, authServerMetadata, handleRegister, handleAuthorize, handleApprove, handleToken } from './mcp-auth.js';
 
 // Fehler im Connector lesbar zurückgeben statt Cloudflare-Fehlerseite 1101 (ohne geheime Werte)
@@ -22,6 +23,8 @@ export default {
     if (url.pathname === '/api/lead-notify') return handleLeadNotify(request, env);
     if (url.pathname === '/api/cal') return handleCal(request, env);
     if (url.pathname === '/api/kalender') return handleIcs(request);
+    // Polizzen-Upload (ab 9.12.2026): Hochladen nach dem Polizzen-Check, Ansehen im Dashboard
+    if (url.pathname.startsWith('/api/polizze/')) return handlePolizze(request, env);
     // Dashboard-Connector für Claude (nur lesen), Anmeldung über Raphaels Google-Login
     if (url.pathname === '/api/mcp') return safe(() => handleMcp(request, env));
     if (url.pathname.startsWith('/.well-known/oauth-protected-resource')) return protectedResourceMetadata(url.origin);
