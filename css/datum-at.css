@@ -1,0 +1,38 @@
+/* ==== Datum/Uhrzeit im österreichischen Format (js/datum-at.js, ab 9.12.2026) ====
+   Kalender (flatpickr) im Look des Dashboards: helle Karte, Blau #2F63EE, Plus Jakarta Sans.
+   Gilt für Dashboard und EFS-Bereich. Basis-Styles: css/vendor/flatpickr.min.css (MIT). */
+input.dt-alt{cursor:pointer;font-variant-numeric:tabular-nums;}
+input.dt-alt[disabled]{cursor:default;}
+
+.flatpickr-calendar{font-family:'Plus Jakarta Sans',system-ui,sans-serif;border-radius:16px;border:0;
+  box-shadow:0 1px 2px rgba(14,21,28,.06),0 22px 48px -20px rgba(20,40,80,.45),0 0 0 1px rgba(14,21,28,.08);}
+.flatpickr-calendar.arrowTop:before,.flatpickr-calendar.arrowBottom:before{border-color:transparent;}
+.flatpickr-months{padding:6px 4px 0;}
+.flatpickr-current-month{font-size:15px;font-weight:700;color:#0E151C;}
+.flatpickr-current-month .cur-month{font-weight:800;}
+.flatpickr-current-month input.cur-year{font-weight:600;}
+.flatpickr-months .flatpickr-prev-month,.flatpickr-months .flatpickr-next-month{top:6px;border-radius:10px;}
+.flatpickr-months .flatpickr-prev-month:hover svg,.flatpickr-months .flatpickr-next-month:hover svg{fill:#2F63EE;}
+span.flatpickr-weekday{font-size:11px;font-weight:700;color:#485560;text-transform:uppercase;letter-spacing:.04em;}
+.flatpickr-day{font-weight:500;color:#0E151C;border-radius:10px;}
+.flatpickr-day:hover,.flatpickr-day:focus{background:rgba(47,99,238,.09);border-color:transparent;}
+.flatpickr-day.today{border-color:rgba(47,99,238,.45);}
+.flatpickr-day.today:hover,.flatpickr-day.today:focus{background:rgba(47,99,238,.12);color:#0E151C;border-color:rgba(47,99,238,.45);}
+.flatpickr-day.selected,.flatpickr-day.selected:hover,.flatpickr-day.selected:focus{background:#2F63EE;border-color:#2F63EE;color:#fff;font-weight:700;}
+.flatpickr-day.prevMonthDay,.flatpickr-day.nextMonthDay{color:rgba(14,21,28,.3);}
+.flatpickr-time{border-top:1px solid rgba(14,21,28,.08) !important;}
+.flatpickr-time input{font-family:inherit;font-weight:700;font-size:17px;color:#0E151C;}
+.flatpickr-time .flatpickr-time-separator{font-weight:700;}
+.flatpickr-time input:hover,.flatpickr-time input:focus{background:rgba(47,99,238,.08);}
+.flatpickr-calendar.noCalendar .flatpickr-time{border-top:0 !important;}
+.dt-foot{display:flex;justify-content:space-between;gap:8px;padding:8px 10px 10px;border-top:1px solid rgba(14,21,28,.08);}
+.dt-foot button{font-family:inherit;font-size:13px;font-weight:700;line-height:1.2;border-radius:10px;padding:8px 14px;cursor:pointer;
+  border:1px solid rgba(14,21,28,.15);background:#fff;color:#33404B;transition:filter .2s ease,background .2s ease;}
+.dt-foot button:hover{background:#F2F5FA;}
+.dt-foot .dt-done{background:#2F63EE;border-color:#2F63EE;color:#fff;}
+.dt-foot .dt-done:hover{background:#2F63EE;filter:brightness(1.07);}
+.dt-foot button:focus-visible{outline:2px solid #2F63EE;outline-offset:2px;}
+
+/* EFS-Bereich: Breiten wie bei den bisherigen Feldern (css/efs.css) */
+.note-add-extra input.dt-alt{max-width:210px;}
+.termin-add-row input.dt-time{max-width:110px;}

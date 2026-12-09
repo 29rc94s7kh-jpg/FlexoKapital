@@ -918,6 +918,9 @@
     var keep = null;
     try{
       var ae = document.activeElement;
+      // Datumsfeld (js/datum-at.js): Anzeige-Feld oder offener Kalender → das eigentliche Feld merken
+      var dtOwner = window.flexoDatum && window.flexoDatum.ownerOf(ae);
+      if(dtOwner) ae = dtOwner;
       if(ae && leadsBody.contains(ae) && (ae.tagName === 'TEXTAREA' || (ae.tagName === 'INPUT' && ae.type !== 'checkbox'))){
         var dRow = ae.closest('tr.detail-row'), lRow = dRow && dRow.previousElementSibling;
         var holder = ae.closest('[data-call-index]');
@@ -1402,6 +1405,8 @@
     });
 
     syncDetailWidth();
+    // Datums-/Uhrzeitfelder gleich auf österreichisches Format umstellen (js/datum-at.js), damit das Merken unten greift
+    if(window.flexoDatum) window.flexoDatum.enhance(leadsBody);
     if(keep && keep.id && keep.cls){
       var kRow = leadsBody.querySelector('tr.lead-row[data-id="' + keep.id + '"]');
       var kDet = kRow && kRow.nextElementSibling;

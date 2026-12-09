@@ -744,3 +744,12 @@ body.ds-intro .band{animation:dsBand .7s var(--ease-out) .12s backwards;transfor
   .nl-actions .btn{flex:1;}
   .nl-msg{flex-basis:100%;}
 }
+
+/* ---- Datumsfilter mit österreichischem Format (js/datum-at.js): Anzeige-Feld statt nativem Datumsfeld ---- */
+.date-filter input.dt-alt{font-family:inherit;color:var(--text);background-color:var(--field);border:1px solid var(--border-strong);
+  border-radius:var(--r-s);min-height:40px;font-size:13.5px;padding:8px 10px;width:112px;
+  transition:border-color .2s ease,box-shadow .2s ease;}
+.date-filter input.dt-alt:focus,input.dt-alt.active{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft);}
+@media (max-width:700px){
+  .date-filter input.dt-alt{flex:1;min-width:0;width:100%;padding:8px 6px;font-size:13px;}
+}
