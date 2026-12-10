@@ -758,6 +758,11 @@
           logVisitEvent('abgeschickt');
           notifyNewLead('funnel');
           trackMeta('Lead', {content_category: 'erstgespraech_funnel'});
+          // Ab 10.12.2026 zusätzlich ein Wert-Signal für eine spätere Wert-Optimierung (Kampagnenziel „Umsatz“,
+          // „Wert der Conversions maximieren“): jede Anfrage als Standard-Ereignis „Purchase“ mit Wert –
+          // 15+ Jahre Zeit (Ergebnis „passt“) = 100, sonst 30. So nimmt Meta alle Leads mit, gewichtet aber die passenden höher.
+          // Es geht keine Antwort an Meta, nur Ereignis und Wert; ohne Cookie-Zustimmung gar nichts (trackMeta).
+          trackMeta('Purchase', {value: funnelResultKind === 'passt' ? 100 : 30, currency: 'EUR', content_category: 'erstgespraech_funnel'});
           // Bestätigungsmail nur, wenn eine E-Mail angegeben wurde (seit 1.12.2026 optional)
           if(funnelState.answers._email) sendConfirmationEmail(EMAILJS_TEMPLATE_FUNNEL, {
             name: funnelState.answers._name,
