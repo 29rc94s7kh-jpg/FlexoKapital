@@ -114,13 +114,28 @@
   // scrollen. Nur beim ersten Laden der Seite – wer innerhalb der Website zum Polizzen-Check wechselt
   // (Navigation, Leistungen-Karte), landet wie bisher oben und liest zuerst. Scrollt jemand schon selbst,
   // passiert nichts.
+  // Seit 10.12.2026 sofort und ohne Animation (Raphael am Handy: das verzögerte, weiche Scrollen war verwirrend,
+  // wer währenddessen tippte, landete irgendwo auf der Seite). Verschiebt sich danach noch etwas (Schrift,
+  // Bilder), wird ohne Animation nachjustiert – aber nur, solange die Person noch nichts selbst gemacht hat.
   if(/^#polizzen-check(?:$|[?&])/.test(location.hash)){
     var userMoved = false;
     var markMoved = function(){ userMoved = true; };
-    ['wheel', 'touchmove', 'keydown'].forEach(function(t){ window.addEventListener(t, markMoved, {once: true, passive: true}); });
-    var autoScroll = function(){ if(!userMoved && !page.hidden && window.scrollY < 40) scrollToForm(); };
+    ['wheel', 'touchstart', 'touchmove', 'keydown', 'mousedown'].forEach(function(t){ window.addEventListener(t, markMoved, {once: true, passive: true}); });
+    var jumpToForm = function(){
+      if(userMoved || page.hidden) return false;
+      var target = document.getElementById('pcFragebogen') || stage;
+      target.scrollIntoView({behavior: 'instant', block: 'start'});
+      return true;
+    };
+    // sofort, sobald die Seite sichtbar ist (spätestens nach ca. 1 s aufgeben)
+    var tries = 0;
+    (function first(){
+      if(jumpToForm() || ++tries > 60) return;
+      requestAnimationFrame(first);
+    })();
     var fontsReady = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
-    fontsReady.then(function(){ setTimeout(autoScroll, 400); });
+    fontsReady.then(function(){ requestAnimationFrame(jumpToForm); });
+    window.addEventListener('load', function(){ requestAnimationFrame(jumpToForm); }, {once: true});
   }
   // Button in der Leistungen-Karte: nur die Seite wechseln, die Karte nicht zuklappen
   document.querySelectorAll('.pc-card-link').forEach(function(b){
