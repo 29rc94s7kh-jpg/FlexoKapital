@@ -14,27 +14,6 @@
 <link rel="stylesheet" href="css/motion.css">
 <link rel="stylesheet" href="css/light.css">
 <link rel="stylesheet" href="css/polizze-upload.css">
-<!-- Design-Vorschau (ab 11.12.2026): flexokapital.at/?design=apple zeigt den Apple-Entwurf (css/apple.css),
-     ?design=alt wieder die normale Seite. Ohne Parameter ändert sich für Besucher nichts.
-     Vorschau-Aufrufe werden nicht im Trichter gezählt (fk_notrack). Vergleich nebeneinander: /design-vergleich.html -->
-<script>
-(function(){try{
-  var m=location.search.match(/[?&]design=(apple|alt)(?:&|$)/), mode;
-  if(m){sessionStorage.setItem('fk_design',m[1]);localStorage.setItem('fk_notrack','1');}
-  mode=m?m[1]:sessionStorage.getItem('fk_design');
-  if(!mode) return;
-  var on=mode==='apple';
-  if(on){document.documentElement.classList.add('design-apple');document.write('<link rel="stylesheet" href="css/apple.css">');}
-  document.write('<style>.design-switch{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:9998;display:flex;gap:2px;padding:3px;border-radius:980px;background:rgba(29,29,31,.78);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:0 8px 24px -8px rgba(0,0,0,.35);font:500 13px/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}.design-switch a{color:rgba(255,255,255,.78);text-decoration:none;padding:8px 12px;border-radius:980px;transition:background-color 150ms ease-out,color 150ms ease-out}.design-switch a[aria-current=true]{background:#fff;color:#1D1D1F}.design-switch a:active{transform:scale(.97)}body.cookie-bar-open .design-switch{bottom:calc(var(--cookie-bar-h,90px) + 12px)}@media (max-width:700px){.design-switch{left:auto;right:12px}}</style>');
-  if(window.self!==window.top) return; /* im Vergleich (iframe) keine Umschalt-Pille */
-  document.addEventListener('DOMContentLoaded',function(){
-    var d=document.createElement('nav');d.className='design-switch';d.setAttribute('aria-label','Design-Vorschau');
-    d.innerHTML='<a href="?design=alt" data-d="alt"'+(on?'':' aria-current="true"')+'>Bisher</a><a href="?design=apple" data-d="apple"'+(on?' aria-current="true"':'')+'>Apple</a>';
-    d.addEventListener('click',function(e){var a=e.target.closest('a');if(!a)return;e.preventDefault();location.href=location.pathname+'?design='+a.getAttribute('data-d')+location.hash;});
-    document.body.appendChild(d);
-  });
-}catch(e){}})();
-</script>
 
 
 </head>
