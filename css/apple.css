@@ -1,0 +1,217 @@
+/* ==== Design-Vorschau „Apple“ (Entwurf 11.12.2026) ====
+   Nur aktiv mit flexokapital.at/?design=apple (bis ?design=alt bzw. Tab schließen).
+   Normale Besucher sehen diese Datei nie – die Seite bleibt sonst exakt wie bisher.
+   Grundlage: Skill „apple-design“ (Emil Kowalski) + UI-Cheatsheet:
+   - Systemschrift (SF Pro auf Apple-Geräten), Laufweite je nach Größe (große Titel enger), Zeilenhöhe umgekehrt zur Größe
+   - Einfachheit statt Effekte: viel Weißraum, ruhige Flächen, keine Glanz-/Glow-Effekte, keine Dauer-Animationen
+   - Material & Tiefe: durchscheinende Leiste mit Unschärfe, Inhalt scrollt darunter; weiche Kante statt harter Linie
+   - Direktes Feedback: Tasten reagieren sofort beim Drücken (scale .97), Übergänge ease-out unter 300 ms
+   - Rücksicht: weniger Bewegung, weniger Transparenz, mehr Kontrast – je nach Systemeinstellung
+   Rückgängig: Datei löschen und das kleine Skript „Design-Vorschau“ im <head> von index.html entfernen. */
+
+html.design-apple{
+  --apple-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue","Segoe UI",system-ui,sans-serif;
+  --apple-ease:cubic-bezier(.25,.1,.25,1);
+  --apple-out:cubic-bezier(.16,1,.3,1);
+}
+/* Farben: hell und ruhig, Markenblau bleibt */
+html.design-apple,
+html.design-apple :root,
+html.design-apple body,
+html.design-apple #page-start,html.design-apple #page-warum,html.design-apple #page-leistungen,
+html.design-apple #page-ueber-mich,html.design-apple #page-kontakt,html.design-apple #page-polizzen-check{
+  --bg:#FFFFFF; --surface:#F5F5F7; --surface-2:#E8E8ED;
+  --text:#1D1D1F; --text-dim:#424245; --muted:#6E6E73;
+  --accent:#0A63E6; --accent-soft:rgba(10,99,230,.08);
+  --border:rgba(0,0,0,.08); --border-strong:rgba(0,0,0,.14);
+  --warn:#C9372C; --good:#1A8A4F; --success:#1A8A4F;
+  --shadow:0 12px 32px -8px rgba(0,0,0,.10);
+}
+html.design-apple .band-light,html.design-apple .light-scope{
+  --bg:#F5F5F7; --surface:#FFFFFF; --surface-2:#F5F5F7;
+  --text:#1D1D1F; --text-dim:#424245; --muted:#6E6E73;
+  --accent:#0A63E6; --accent-soft:rgba(10,99,230,.08);
+  --border:rgba(0,0,0,.06); --border-strong:rgba(0,0,0,.12);
+  --shadow:0 12px 32px -8px rgba(0,0,0,.10);
+}
+
+/* ---- Schrift: Systemschrift überall ---- */
+html.design-apple body,
+html.design-apple body *:not(svg):not(path):not(circle):not(rect):not(line):not(polyline){font-family:var(--apple-font)!important;}
+html.design-apple body{background:var(--bg);color:var(--text);font-size:17px;letter-spacing:-.011em;-webkit-font-smoothing:antialiased;}
+html.design-apple p{line-height:1.47;}
+html.design-apple h1,html.design-apple h2,html.design-apple h3{font-weight:700;text-wrap:balance;}
+/* große Titel: eng gesetzt, kleine Titel normal */
+html.design-apple .hero h1{font-size:clamp(40px,6.4vw,80px);line-height:1.05;letter-spacing:-.035em;margin-bottom:22px;}
+html.design-apple .section-head h2,html.design-apple h2{font-size:clamp(30px,4.2vw,52px);line-height:1.08;letter-spacing:-.028em;}
+html.design-apple h3,html.design-apple .card h3{font-size:19px;line-height:1.25;letter-spacing:-.012em;font-weight:600;}
+html.design-apple .eyebrow{text-transform:none;letter-spacing:-.005em;font-size:17px;font-weight:600;color:var(--accent);}
+html.design-apple .hero-sub,html.design-apple .section-head p{font-size:clamp(17px,1.5vw,21px);line-height:1.42;color:var(--muted);letter-spacing:-.016em;max-width:40em;}
+html.design-apple .card p{font-size:15px;line-height:1.47;color:var(--text-dim);}
+html.design-apple .section-head{max-width:none;margin-bottom:clamp(36px,4vw,56px);text-align:center;}
+html.design-apple .section-head p{margin-left:auto;margin-right:auto;}
+html.design-apple [class*="stat"],html.design-apple .kr-big,html.design-apple .num{font-variant-numeric:tabular-nums;}
+
+/* ---- Kopfzeile: durchscheinendes Material, Inhalt läuft darunter, weiche Kante statt Linie ---- */
+html.design-apple header{
+  background:rgba(255,255,255,.72);
+  -webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
+  border-bottom:0;box-shadow:none;transform:none;will-change:auto;
+}
+html.design-apple header.scrolled{background:rgba(255,255,255,.78);box-shadow:0 1px 0 rgba(0,0,0,.06);}
+html.design-apple .nav-row{padding-top:10px;padding-bottom:10px;}
+html.design-apple header.scrolled .nav-row{padding-top:10px;padding-bottom:10px;}
+html.design-apple .wordmark{font-size:18px;font-weight:700;letter-spacing:-.02em;}
+html.design-apple nav.links button{font-size:14px;font-weight:400;color:rgba(29,29,31,.8);padding:8px 12px;letter-spacing:-.01em;}
+html.design-apple nav.links button:hover{color:#1D1D1F;transform:none;}
+html.design-apple nav.links button[aria-current="page"]{color:#1D1D1F;font-weight:500;}
+html.design-apple .nav-indicator{background:rgba(0,0,0,.05);border-radius:980px;}
+html.design-apple .mobile-nav-toggle{border:0;color:#1D1D1F;}
+html.design-apple .mobile-menu button{font-size:17px;color:#1D1D1F;}
+html.design-apple .mobile-menu button[aria-current="page"]{background:rgba(0,0,0,.05);}
+
+/* ---- Tasten: Pille, kein Glanz, sofortiges Feedback beim Drücken ---- */
+html.design-apple .cta-btn{
+  font-size:17px;font-weight:500;letter-spacing:-.01em;border-radius:980px;padding:12px 24px;
+  background:var(--accent);color:#fff;box-shadow:none;
+  transition:transform 100ms ease-out,background-color 200ms ease-out;
+}
+html.design-apple .cta-btn::after{display:none;}
+html.design-apple .cta-btn:hover{transform:none;box-shadow:none;background:#0856C9;}
+html.design-apple .cta-btn:active{transform:scale(.97);}
+html.design-apple .header-actions .cta-btn{font-size:14px;padding:7px 16px;}
+/* Zweit-Taste als Link mit Pfeil (wie „Mehr erfahren ›“ bei Apple) */
+html.design-apple .cta-btn.ghost{background:none;border:0;color:var(--accent);padding:12px 8px;}
+html.design-apple .cta-btn.ghost:hover{background:none;text-decoration:underline;text-underline-offset:3px;}
+html.design-apple .cta-btn.ghost::after{display:inline;content:"\203A";position:static;width:auto;height:auto;background:none;transform:none;margin-left:6px;transition:none;}
+html.design-apple .mobile-menu .cta-btn{border-radius:980px;}
+
+/* ---- Start: zentrierter Einstieg, viel Luft ---- */
+html.design-apple .hero{padding-top:clamp(48px,7vw,96px);padding-bottom:clamp(48px,6vw,88px);text-align:center;}
+html.design-apple .hero-grid{grid-template-columns:1fr;gap:clamp(28px,4vw,48px);justify-items:center;}
+html.design-apple .hero h1 em{color:var(--accent);}
+html.design-apple .hero-sub{margin:0 auto 32px;}
+html.design-apple .hero-ctas{justify-content:center;align-items:center;gap:18px;}
+html.design-apple .trust-strip{justify-content:center;color:var(--muted);font-size:14px;}
+html.design-apple .hero-visual{min-height:0;width:min(100%,560px);}
+html.design-apple .hero-visual .orbit-ring{display:none;}
+html.design-apple .logo-hero{filter:drop-shadow(0 30px 40px rgba(10,99,230,.18));}
+html.design-apple .hero-search{box-shadow:0 2px 6px rgba(0,0,0,.06),0 14px 34px -12px rgba(0,0,0,.18);border:1px solid rgba(0,0,0,.06);}
+
+/* ---- Abschnitte: ruhige graue Fläche über die ganze Breite statt leuchtendem Band ---- */
+html.design-apple section.page{padding:clamp(56px,7vw,96px) 0;}
+html.design-apple .band-light{
+  background:#F5F5F7;box-shadow:none;margin:0;border-radius:0;
+  padding:clamp(64px,8vw,112px) 0;
+}
+html.design-apple .band-light .card{box-shadow:none;}
+
+/* ---- Karten: weiß auf grau (bzw. grau auf weiß), große Rundung, keine Rahmen ---- */
+html.design-apple .card{
+  background:var(--surface);border:0;border-radius:22px;padding:28px 28px;
+  transition:transform 300ms var(--apple-out),box-shadow 300ms var(--apple-out);
+}
+html.design-apple .card.expandable{padding-right:58px;}
+html.design-apple .card:hover{transform:scale(1.01);box-shadow:0 12px 32px -8px rgba(0,0,0,.10);}
+html.design-apple .card:active{transform:scale(.99);}
+html.design-apple .card .icon{border-radius:12px;}
+html.design-apple .card-toggle{border:0;background:rgba(0,0,0,.05);border-radius:980px;}
+html.design-apple .card.expandable.is-open .card-toggle{border:0;}
+
+/* ---- Fußzeile: klein, grau, wie apple.com ---- */
+html.design-apple footer{background:#F5F5F7;border-top:0;margin-top:0;padding:28px 0 40px;font-size:12px;line-height:1.5;color:#6E6E73;}
+html.design-apple footer *{font-size:12px!important;color:#6E6E73;}
+html.design-apple footer a,html.design-apple footer button{color:#424245;}
+
+/* ---- Bewegung: nur sinnvolle, kurze Übergänge ---- */
+html.design-apple .reveal{transition-duration:.6s!important;transition-timing-function:var(--apple-out)!important;}
+
+/* ---- Rücksicht auf Systemeinstellungen ---- */
+@media (prefers-reduced-motion:reduce){
+  html.design-apple .card,html.design-apple .cta-btn{transition:opacity 200ms ease;}
+  html.design-apple .card:hover,html.design-apple .card:active,html.design-apple .cta-btn:active{transform:none;}
+}
+@media (prefers-reduced-transparency:reduce){
+  html.design-apple header,html.design-apple header.scrolled{background:#FFFFFF;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 1px 0 rgba(0,0,0,.1);}
+}
+@media (prefers-contrast:more){
+  html.design-apple{--text-dim:#1D1D1F;--muted:#424245;}
+  html.design-apple .card{border:1px solid rgba(0,0,0,.35);}
+}
+
+/* ---- Handy ---- */
+@media (max-width:700px){
+  html.design-apple body{font-size:16px;}
+  html.design-apple .hero{text-align:left;}
+  html.design-apple .hero-grid{justify-items:stretch;}
+  html.design-apple .hero-ctas{justify-content:flex-start;align-items:stretch;}
+  html.design-apple .trust-strip{justify-content:flex-start;}
+  html.design-apple .section-head{text-align:left;}
+  html.design-apple .card{padding:24px 22px;border-radius:20px;}
+}
+
+/* ---- Kopfzeile (die Glas-Leiste ist in light.css ein ::before): hell, über die ganze Breite, nicht schwebend ---- */
+html.design-apple body:not(.funnel-active) header,
+html.design-apple body:not(.funnel-active) header.on-light{
+  color:#1D1D1F;--text:#1D1D1F;--text-dim:#424245;--muted:#6E6E73;--surface-2:rgba(0,0,0,.05);
+  --border:rgba(0,0,0,.08);--border-strong:rgba(0,0,0,.14);
+  --mm-tile:rgba(0,0,0,.03);--mm-line:rgba(0,0,0,.06);--mm-press:rgba(0,0,0,.06);
+  background:transparent;
+}
+html.design-apple body:not(.funnel-active) header::before,
+html.design-apple body:not(.funnel-active) header.on-light::before,
+html.design-apple body:not(.funnel-active) header.scrolled::before{
+  top:0;left:0;right:0;bottom:0;border-radius:0;border:0;
+  background:rgba(255,255,255,.72);
+  -webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
+  box-shadow:none;
+}
+/* weiche Kante statt Linie, erst wenn Inhalt darunter liegt */
+html.design-apple body:not(.funnel-active) header.scrolled::before{box-shadow:0 1px 0 rgba(0,0,0,.06),0 8px 16px -14px rgba(0,0,0,.25);}
+html.design-apple body:not(.funnel-active) header:has(.mobile-menu.open)::before,
+html.design-apple body:not(.funnel-active) header.on-light:has(.mobile-menu.open)::before{
+  top:0;left:0;right:0;bottom:0;border-radius:0;border:0;background:rgba(255,255,255,.94);box-shadow:0 20px 40px -24px rgba(0,0,0,.25);
+}
+html.design-apple body:not(.funnel-active) header .nav-row,
+html.design-apple body:not(.funnel-active) header.scrolled .nav-row{padding-top:10px;padding-bottom:10px;}
+html.design-apple .wordmark .kap{color:var(--accent);}
+html.design-apple .mobile-nav-toggle{background:rgba(0,0,0,.04)!important;}
+
+/* ---- keine Deko-Lichter, kein Glanz-Spot auf Karten, Fläche zoomt nicht ---- */
+html.design-apple .mx-orb{display:none!important;}
+html.design-apple .mx .band-light .card::before,html.design-apple .card::before{display:none!important;}
+html.design-apple section.page.flow .band-light{transform:none!important;opacity:1!important;}
+
+/* ---- Suchfeld im Einstieg: helles Material ---- */
+html.design-apple .hero-search{box-shadow:none;border:0;}
+html.design-apple .hs-bar{background:#fff;color:#1D1D1F;border:1px solid rgba(0,0,0,.08);
+  box-shadow:0 2px 6px rgba(0,0,0,.04),0 18px 40px -18px rgba(0,0,0,.22);}
+html.design-apple .hero-search:hover .hs-bar{transform:none;box-shadow:0 2px 6px rgba(0,0,0,.05),0 22px 46px -18px rgba(0,0,0,.26);}
+html.design-apple .hero-search:active .hs-bar{transform:scale(.98);}
+
+/* ---- Cookie-Leiste: helles Material ---- */
+html.design-apple .cookie-bar .cookie-bar-inner,
+html.design-apple body:not(.funnel-active) .cookie-bar .cookie-bar-inner{
+  background:rgba(255,255,255,.86);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
+  border:1px solid rgba(0,0,0,.08);box-shadow:0 18px 40px -18px rgba(0,0,0,.28);border-radius:18px;}
+html.design-apple .cookie-bar .cookie-bar-inner p{color:#424245;}
+html.design-apple .cookie-bar .cookie-link{color:var(--accent);}
+html.design-apple .cookie-bar-actions button{border-radius:980px;font-weight:500;}
+html.design-apple .cookie-bar-actions .cookie-btn-accept{background:var(--accent);border-color:var(--accent);box-shadow:none;}
+html.design-apple .cookie-bar-actions .cookie-btn-reject{background:rgba(0,0,0,.06);color:#1D1D1F;border-color:transparent;box-shadow:none;}
+
+/* ---- Fragebogen: ruhige Fläche, Überschrift im Satzbau ---- */
+html.design-apple .funnel-waves{display:none!important;}
+html.design-apple .funnel-intro-title{font-family:var(--apple-font);text-transform:none;letter-spacing:-.01em;font-size:15px;font-weight:600;}
+html.design-apple .funnel-opt{border-radius:14px;}
+
+/* ---- Hinweis-Box „Unsicher, welche Leistung …“: flache Fläche statt Verlauf ---- */
+html.design-apple .callout-box.callout-accent{background:#1D1D1F;border:0;box-shadow:none;border-radius:22px;}
+html.design-apple .callout-box.callout-accent::before,html.design-apple .callout-box.callout-accent::after{display:none!important;}
+html.design-apple .callout-box.callout-accent h3{color:#F5F5F7;}
+html.design-apple .callout-box.callout-accent p{color:#A1A1A6;}
+html.design-apple .callout-box.callout-accent .cta-btn{background:#fff;color:#1D1D1F;}
+
+@media (max-width:700px){
+  html.design-apple .hero .ghost-btn,html.design-apple .hero-actions{justify-content:flex-start;text-align:left;}
+}
