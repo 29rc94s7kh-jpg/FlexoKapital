@@ -133,7 +133,7 @@
     f.classList.toggle('is-valid', ok && input.value.trim() !== '' && (input.type === 'email' || input.type === 'tel'));
   }
   // Ab 7.12.2026 auch der Kontaktschritt im Erstgespräch (funnelContactForm), gleich wie der Polizzen-Check
-  ['contactMsgForm', 'pcContactForm', 'funnelNameForm', 'funnelContactForm'].forEach(function(id){
+  ['contactMsgForm', 'pcNameForm', 'pcContactForm', 'funnelNameForm', 'funnelContactForm'].forEach(function(id){
     var form = document.getElementById(id);
     if(!form) return;
     form.addEventListener('invalid', function(e){

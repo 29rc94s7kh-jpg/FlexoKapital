@@ -509,52 +509,52 @@
     </div>
 
     <div class="band-light pc-band" id="pcFragebogen">
-    <div class="wrap funnel-wrap pc-wrap">
-      <p class="funnel-intro-title">Dein Polizzen-Check</p>
+    <div class="wrap funnel-wrap funnel-v5 pc-wrap">
+      <!-- Polizzen-Check-Fragebogen neu (ab 12.12.2026, Raphael): wie der Erstgespräch-Fragebogen v5, Sie-Form.
+           1 Anrede + Name · 2 E-Mail + Telefon (hier wird gespeichert) · 3 Alter · 4 Anliegen · 5 Vertragsart · 6 Danke + Upload.
+           Vorher: backups/pc_v2_*/index.html -->
       <div class="funnel-progress">
-        <div class="funnel-progress-track"><div class="funnel-progress-fill" id="pcFill"></div></div>
-        <div class="funnel-progress-label" id="pcLabel" aria-live="polite"></div>
+        <div class="funnel-progress-track" role="progressbar" aria-label="Fortschritt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="pcTrack"><div class="funnel-progress-fill" id="pcFill"></div></div>
       </div>
       <div class="funnel-stage pc-stage" id="pcStage">
-        <div class="pc-step" data-step="1"></div>
-        <div class="pc-step" data-step="2"></div>
-        <div class="pc-step" data-step="3"></div>
-        <div class="pc-step" data-step="4"></div>
-
-        <div class="pc-step pc-contact" data-step="5">
-          <h3 class="funnel-form-title"><span class="funnel-form-title-hi">Fast geschafft</span><span class="funnel-form-title-sep"> – </span><span class="funnel-form-title-rest">nur noch drei Angaben.</span></h3>
-          <form class="funnel-form" id="pcContactForm" novalidate>
-            <div class="field"><label for="pcFirstName" class="is-required">Vorname</label><input type="text" id="pcFirstName" name="vorname" autocomplete="given-name" required></div>
-            <div class="field-pair">
-              <div class="field"><label for="pcPhone" class="is-required">Telefon</label><input type="tel" id="pcPhone" name="phone" autocomplete="tel" inputmode="tel" placeholder="z. B. 0660 1234567" required aria-describedby="pcPhoneHint"></div>
-              <div class="field"><label for="pcEmail" class="is-required">E-Mail</label><input type="email" id="pcEmail" name="email" autocomplete="email" required></div>
+        <div class="pc-step" data-step="1">
+          <p class="funnel-intro-title">Ihr Polizzen-Check</p>
+          <p class="funnel-lead">Da wir momentan viele Anfragen bekommen, bitten wir Sie, das folgende Formular auszufüllen, damit wir wissen, wie wir Ihnen optimal weiterhelfen können.</p>
+          <form class="funnel-form" id="pcNameForm" novalidate>
+            <div class="field" id="pcAnredeField">
+              <span class="field-label" id="pcAnredeLabel">Anrede</span>
+              <div class="funnel-seg" role="radiogroup" aria-labelledby="pcAnredeLabel">
+                <button type="button" role="radio" aria-checked="false" data-anrede="Herr">Herr</button>
+                <button type="button" role="radio" aria-checked="false" data-anrede="Frau">Frau</button>
+              </div>
             </div>
-            <p class="field-hint" id="pcPhoneHint">Deine Nummer nutzen wir nur für den Rückruf. Keine Werbeanrufe, keine Weitergabe.</p>
-            <button type="button" class="funnel-note-toggle" id="pcNoteToggle" aria-expanded="false" aria-controls="pcNoteField">+ Nachricht hinzufügen</button>
-            <div class="field" id="pcNoteField" hidden><label for="pcNote">Nachricht (optional)</label><textarea id="pcNote" name="note" rows="2" placeholder="Willst du uns noch etwas mitteilen?"></textarea></div>
-            <p class="form-legal">Mit dem Absenden bist du einverstanden, dass wir dich zur Vereinbarung des Polizzen-Checks anrufen oder dir schreiben. <a href="#datenschutz" target="_blank" rel="noopener">Datenschutzerklärung</a></p>
-            <button type="submit" class="cta-btn" style="margin-top:6px;">Kostenlosen Check anfragen</button>
+            <div class="field"><label for="pcVorname">Vorname</label><input type="text" id="pcVorname" name="vorname" autocomplete="given-name" required data-msg-missing="Bitte geben Sie Ihren Vornamen ein."></div>
+            <div class="field"><label for="pcNachname">Nachname</label><input type="text" id="pcNachname" name="nachname" autocomplete="family-name" required data-msg-missing="Bitte geben Sie Ihren Nachnamen ein."></div>
+            <button type="submit" class="cta-btn funnel-next">Weiter</button>
           </form>
         </div>
 
-        <div class="pc-step" data-step="6">
+        <div class="pc-step" data-step="2">
+          <form class="funnel-form" id="pcContactForm" novalidate>
+            <div class="field"><label for="pcEmail">E-Mail</label><input type="email" id="pcEmail" name="email" autocomplete="email" inputmode="email" required data-msg-missing="Bitte geben Sie Ihre E-Mail-Adresse ein." data-msg-invalid="Bitte geben Sie eine gültige E-Mail-Adresse ein."></div>
+            <div class="field"><label for="pcPhone">Telefon</label><input type="tel" id="pcPhone" name="phone" autocomplete="tel" inputmode="tel" required data-msg-missing="Bitte geben Sie Ihre Telefonnummer ein."></div>
+            <button type="submit" class="cta-btn funnel-next">Weiter</button>
+            <p class="form-legal">Mit dem Absenden dürfen wir Sie anrufen oder Ihnen schreiben. <a href="#datenschutz" target="_blank" rel="noopener">Datenschutz</a></p>
+          </form>
+        </div>
+
+        <div class="pc-step" data-step="3"></div>
+        <div class="pc-step" data-step="4"></div>
+        <div class="pc-step" data-step="5"></div>
+
+        <div class="pc-step funnel-done" data-step="6">
           <div class="funnel-q">
-            <h2>Danke — geschafft!</h2>
-            <p>Deine Angaben sind bei uns angekommen.</p>
+            <h2 id="pcThanksTitle">Vielen Dank!</h2>
+            <p>Wir melden uns innerhalb von 1–2 Werktagen telefonisch bei Ihnen.</p>
           </div>
           <!-- Polizze hochladen (ab 9.12.2026, js/polizze-upload.js) -->
           <div id="pcUpload"></div>
-          <div class="funnel-booking-card">
-            <div class="funnel-booking-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.362 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.338 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-            </div>
-            <div>
-              <h3>Wir melden uns persönlich bei dir.</h3>
-              <p>Wir rufen dich in der Regel innerhalb von 1–2 Werktagen an, um kurz deine Situation zu besprechen und gemeinsam einen passenden Termin zu finden.</p>
-              <p id="pcPhotoHint">Halte bis dahin deine Polizze oder die letzte Wertmitteilung bereit. Wenn du magst, schick uns vorab ein Foto an <a href="mailto:office@flexokapital.at">office@flexokapital.at</a>.</p>
-            </div>
-            <button class="cta-btn ghost" data-nav="start" type="button">Zurück zur Startseite</button>
-          </div>
+          <p id="pcPhotoHint" class="pc-photo-hint" hidden>Halten Sie bis dahin Ihre Polizze bereit. Wenn Sie möchten, schicken Sie uns vorab ein Foto an <a href="mailto:office@flexokapital.at">office@flexokapital.at</a>.</p>
         </div>
       </div>
       <div class="funnel-nav">

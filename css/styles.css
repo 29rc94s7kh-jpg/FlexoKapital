@@ -879,3 +879,5 @@ body.funnel-active .funnel-contact-step .field .field-error{color:#A3372A;}
   @media (max-width:760px){ .funnel-lead{font-size:15px;margin-bottom:22px;} .funnel-v5 .funnel-progress{padding-bottom:22px;} }
   @media (prefers-reduced-motion:reduce){ .funnel-seg button{transition:none;} .funnel-seg button:active{transform:none;} }
   .funnel-v5 .funnel-multi-next{width:100%;}
+  .pc-photo-hint{font-size:14px;line-height:1.5;color:var(--text-dim);margin:14px 0 0;}
+  .pc-photo-hint[hidden]{display:none;}

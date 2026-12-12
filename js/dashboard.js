@@ -790,7 +790,7 @@
     }
     if(!answers && lead.answersPending){
       answers = '<div class="ld-kv"><dt>Fragen</dt><dd>Nach den Kontaktdaten (noch) nicht beantwortet</dd></div>';
-    } else if(answers && lead.answersPending && lead.funnelVersion === 'v5'){
+    } else if(answers && lead.answersPending && (lead.funnelVersion === 'v5' || lead.funnelVersion === 'pc2')){
       answers += '<div class="ld-kv"><dt>Fragen</dt><dd>Nicht fertig beantwortet</dd></div>';
     }
     var savedRecently = noteSavedAt[docId] && Date.now() - noteSavedAt[docId] < 2500;
@@ -1828,9 +1828,21 @@
     {key:'pc_nummer_start', label:'Nummer angefangen', sub:'mind. 3 Ziffern', optional:true, share:true},
     {key:'pc_abgeschickt', label:'Abgeschickt', final:true}
   ];
+  // Polizzen-Check neu (ab 12.12.2026): Kontaktdaten zuerst, wie Fragebogen v5. Marker "pc2_version".
+  var FUNNEL_STEPS_PC2 = [
+    {key:'pc_seite', label:'Seite geöffnet', sub:'#polizzen-check'},
+    {key:'pc_gesehen', label:'Fragebogen gesehen'},
+    {key:'pc_gestartet', label:'Angefangen', sub:'Anrede oder Name eingegeben'},
+    {key:'pc_kontakt', label:'Name fertig', sub:'Seite 2 (E-Mail + Telefon) erreicht'},
+    {key:'pc_nummer_start', label:'Nummer angefangen', sub:'mind. 3 Ziffern', optional:true, share:true},
+    {key:'pc_abgeschickt', label:'Anfrage gespeichert (Lead)', final:true},
+    {key:'pc_alter', label:'danach Alter beantwortet', optional:true, share:true},
+    {key:'pc_anliegen', label:'danach Anliegen beantwortet', optional:true, share:true},
+    {key:'pc_fertig', label:'alle Fragen beantwortet', optional:true, share:true}
+  ];
   var PC_FLOOR = new Date('2026-12-05T23:00:00Z');
   function funnelIsPc(filter){
-    if(funnelVersion.value === 'pc') return true;
+    if(funnelVersion.value === 'pc' || funnelVersion.value === 'pc2') return true;
     return (filter.indexOf('as:') === 0 || filter.indexOf('ad:') === 0) && /Polizzen-Check/i.test(filter);
   }
   var FUNNEL_STEPS = FUNNEL_STEPS_V2;
@@ -1849,7 +1861,7 @@
     var d = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
     if(funnelVersion.value === 'v4' && d < V4_FLOOR) d = V4_FLOOR;
     if(funnelVersion.value === 'v5' && d < V5_FLOOR) d = V5_FLOOR;
-    if(funnelVersion.value === 'pc' && d < PC_FLOOR) d = PC_FLOOR;
+    if((funnelVersion.value === 'pc' || funnelVersion.value === 'pc2') && d < PC_FLOOR) d = PC_FLOOR;
     return d;
   }
   var funnelRange = document.getElementById('funnelRange');
@@ -1890,7 +1902,7 @@
     var v = funnelVersion.value;
     var t = tsToDate(d.t);
     if(!t) return false;
-    if(v === 'v4' || v === 'v5' || v === 'pc') return true; // Zuordnung über die Marker "f4_version" bzw. "pc_seite", siehe renderFunnel()
+    if(v === 'v4' || v === 'v5' || v === 'pc' || v === 'pc2') return true; // Zuordnung über die Marker "f4_version" bzw. "pc_seite", siehe renderFunnel()
     if(v === 'v3') return !!funnelV3Start && t >= funnelV3Start;
     if(v === 'v2') return !!funnelV2Start && t >= funnelV2Start && (!funnelV3Start || t < funnelV3Start);
     return !funnelV2Start || t < funnelV2Start;
@@ -1952,23 +1964,25 @@
     if(funnelVersion.value === 'ab'){ renderFunnelAB(filter); return; }
     // Besuche aus Variante B (Kontaktdaten zuerst) gehören nicht in den normalen Trichter.
     // Besuche mit Ergebnis-Kontaktschritt (Marker f4_version) zählen nur in v4, nicht in v3.
-    var bVisits = {}, f4Visits = {}, f4Start = null, pcVisits = {}, f5Visits = {}, f5Start = null;
+    var bVisits = {}, f4Visits = {}, f4Start = null, pcVisits = {}, f5Visits = {}, f5Start = null, pc2Visits = {};
     var isPc = funnelIsPc(filter);
     funnelDocs.forEach(function(d){
       if(d.e === 'ab_B') bVisits[d.v] = 1;
       if(d.e === 'pc_seite' || d.e === 'pc_gesehen') pcVisits[d.v] = 1;
+      if(d.e === 'pc2_version') pc2Visits[d.v] = 1;
       if(d.e === 'f5_version'){ f5Visits[d.v] = 1; var f5t = tsToDate(d.t); if(f5t && (!f5Start || f5t < f5Start)) f5Start = f5t; }
       if(d.e === 'f4_version'){ f4Visits[d.v] = 1; var ft = tsToDate(d.t); if(ft && (!f4Start || ft < f4Start)) f4Start = ft; }
     });
     var isV4 = !isPc && funnelVersion.value === 'v4';
     var isV5 = !isPc && funnelVersion.value === 'v5';
-    FUNNEL_STEPS = isPc ? FUNNEL_STEPS_PC : isV5 ? FUNNEL_STEPS_V5 : funnelVersion.value === 'v1' ? FUNNEL_STEPS_V1 : (isV4 ? FUNNEL_STEPS_V4 : (funnelVersion.value === 'v3' ? FUNNEL_STEPS_V3 : FUNNEL_STEPS_V2));
+    var isPc2 = isPc && (funnelVersion.value === 'pc2' || (funnelVersion.value !== 'pc' && Object.keys(pc2Visits).length > 0));
+    FUNNEL_STEPS = isPc ? (isPc2 ? FUNNEL_STEPS_PC2 : FUNNEL_STEPS_PC) : isV5 ? FUNNEL_STEPS_V5 : funnelVersion.value === 'v1' ? FUNNEL_STEPS_V1 : (isV4 ? FUNNEL_STEPS_V4 : (funnelVersion.value === 'v3' ? FUNNEL_STEPS_V3 : FUNNEL_STEPS_V2));
     var visitsByStep = {};
     var inVersion = 0;
     FUNNEL_STEPS.forEach(function(st){ visitsByStep[st.key] = {}; });
     funnelDocs.forEach(function(d){
       if(!funnelMatches(d, filter) || !funnelInVersion(d)) return;
-      if(isPc){ if(!pcVisits[d.v]) return; }
+      if(isPc){ if(!pcVisits[d.v]) return; if(isPc2 ? !pc2Visits[d.v] : pc2Visits[d.v]) return; }
       else {
         if(funnelVersion.value === 'v3' && (bVisits[d.v] || f4Visits[d.v])) return;
         if(isV4 && !f4Visits[d.v]) return;
@@ -2003,7 +2017,7 @@
     var seen = counts[1], done = counts[FUNNEL_STEPS.map(function(st){ return !!st.final; }).lastIndexOf(true)];
     if(isPc){
       funnelFoot.textContent = inVersion
-        ? ('Polizzen-Check-Fragebogen' + (funnelVersion.value === 'pc' ? '' : ' (automatisch, weil eine Polizzen-Check-Anzeige gewählt ist)') + '. Abschlussquote ab „Fragebogen gesehen“: ' + (seen ? Math.round(done / seen * 1000) / 10 : 0) + ' %. Graue Zeile: Anteil am Kontaktschritt. „Seite geöffnet“ enthält auch Metas Prüfbesuche direkt nach dem Anlegen einer Anzeige.')
+        ? ('Polizzen-Check-Fragebogen' + (isPc2 ? ' neu (Kontaktdaten zuerst)' : '') + (funnelVersion.value === 'pc' || funnelVersion.value === 'pc2' ? '' : ' (automatisch, weil eine Polizzen-Check-Anzeige gewählt ist)') + '. Abschlussquote ab „Fragebogen gesehen“: ' + (seen ? Math.round(done / seen * 1000) / 10 : 0) + ' %. Graue Zeilen: Anteil an der Zeile darüber. „Seite geöffnet“ enthält auch Metas Prüfbesuche direkt nach dem Anlegen einer Anzeige.')
         : 'Noch keine Polizzen-Check-Daten im gewählten Zeitraum.';
       return;
     }

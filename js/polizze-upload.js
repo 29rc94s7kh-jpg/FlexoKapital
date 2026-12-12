@@ -93,7 +93,7 @@
     root.innerHTML =
       '<div class="pu-head">' +
         '<h3 class="pu-title">' + esc(opts.title || 'Polizze gleich hochladen') + ' <span class="pu-chip">optional</span></h3>' +
-        '<p class="pu-sub">' + esc(opts.sub || 'Dann schauen wir uns deinen Vertrag schon vor dem Anruf an und das Gespräch geht schneller.') + '</p>' +
+        '<p class="pu-sub">' + esc(opts.sub || 'Dann sehen wir uns Ihren Vertrag schon vor dem Anruf an und das Gespräch geht schneller.') + '</p>' +
       '</div>' +
       '<div class="pu-zone">' +
         '<div class="pu-pill" role="button" tabindex="0" aria-describedby="pu-meta-' + n + '">' +
@@ -113,11 +113,11 @@
           '<span class="pu-segs">' + (touch ? seg('cam') + seg('file') : seg('file') + seg('cam')) + '</span>' +
         '</div>' +
       '</div>' +
-      '<ul class="pu-tiles" aria-label="Deine Dateien"></ul>' +
+      '<ul class="pu-tiles" aria-label="Ihre Dateien"></ul>' +
       '<ul class="pu-meta" id="pu-meta-' + n + '">' +
         '<li class="pu-msg" hidden>' + ICON.alert + '<span class="pu-msg-t"></span></li>' +
         '<li>' + ICON.doc + '<span>PDF oder Fotos · alle Seiten, gut lesbar<span class="pu-dragnote"> · Dateien auch einfach hierher ziehen</span></span></li>' +
-        '<li>' + ICON.lock + '<span>Verschlüsselt übertragen, nur für deinen Check. Nach 90 Tagen automatisch gelöscht.</span></li>' +
+        '<li>' + ICON.lock + '<span>Verschlüsselt übertragen, nur für Ihren Check. Nach 90 Tagen automatisch gelöscht.</span></li>' +
       '</ul>' +
       '<div class="pu-form">' +
         '<label class="pu-consent"><input type="checkbox" class="pu-consent-box">' +
@@ -128,9 +128,9 @@
       '</div>' +
       '<div class="pu-okbox" hidden>' +
         '<span class="pu-okbox-ico" aria-hidden="true">' + ICON.check + '</span>' +
-        '<div><strong>Angekommen, danke!</strong> <span class="pu-okbox-count"></span><span class="pu-okbox-sub">Wir sehen uns deine Polizze vor dem Anruf an.</span></div>' +
+        '<div><strong>Angekommen, danke!</strong> <span class="pu-okbox-count"></span><span class="pu-okbox-sub">Wir sehen uns Ihre Polizze vor dem Anruf an.</span></div>' +
       '</div>' +
-      '<p class="pu-off" hidden>Der Upload klappt gerade nicht. Schick uns dein Foto gern an <a href="mailto:office@flexokapital.at">office@flexokapital.at</a>.</p>' +
+      '<p class="pu-off" hidden>Der Upload klappt gerade nicht. Schicken Sie uns Ihr Foto gern an <a href="mailto:office@flexokapital.at">office@flexokapital.at</a>.</p>' +
       '<p class="pu-sr" role="status" aria-live="polite"></p>' +
       '<input type="file" class="pu-input" accept="image/*,application/pdf,.heic,.heif" multiple hidden>' +
       '<input type="file" class="pu-input-cam" accept="image/*" capture="environment" hidden>';
@@ -498,7 +498,7 @@
         '<div class="pu-cam-box">' +
           '<div class="pu-cam-view"><video playsinline muted autoplay></video><div class="pu-cam-frame" aria-hidden="true"></div><div class="pu-cam-flash" aria-hidden="true"></div>' +
             '<p class="pu-cam-hint">Eine Seite gerade und gut beleuchtet ins Bild halten</p>' +
-            '<div class="pu-cam-err" hidden><p>Die Kamera lässt sich nicht öffnen. Erlaube den Zugriff im Browser oder wähle eine Datei aus.</p><button type="button" class="pu-cam-file">' + ICON.file + '<span>Datei auswählen</span></button></div>' +
+            '<div class="pu-cam-err" hidden><p>Die Kamera lässt sich nicht öffnen. Erlauben Sie den Zugriff im Browser oder wählen Sie eine Datei aus.</p><button type="button" class="pu-cam-file">' + ICON.file + '<span>Datei auswählen</span></button></div>' +
             '<button type="button" class="pu-cam-x" aria-label="Kamera schließen">' + ICON.close + '</button></div>' +
           '<div class="pu-cam-bar">' +
             '<div class="pu-cam-stack" aria-live="polite"></div>' +
