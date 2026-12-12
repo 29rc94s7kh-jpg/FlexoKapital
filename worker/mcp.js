@@ -83,12 +83,23 @@ async function loadLeads(tok) {
   const byParent = {};
   const leads = [];
   docs.forEach(function (d) {
-    if (d.data.source === 'funnel_antworten') { if (d.data.parentLead) byParent[d.data.parentLead] = d.data; return; }
+    // Ab 12.12.2026 (Fragebogen v5) mehrere Antwort-Dokumente je Lead: pro Feld gewinnt die neueste Antwort
+    if (d.data.source === 'funnel_antworten') {
+      const p = d.data.parentLead; if (!p) return;
+      const t = toDate(d.data.createdAt) || new Date(0);
+      (byParent[p] = byParent[p] || []).push({ t: t, answers: d.data.answers || {}, final: !!d.data.final, v5: 'final' in d.data });
+      return;
+    }
     leads.push(d);
   });
   leads.forEach(function (d) {
-    const extra = byParent[d.id];
-    if (extra && extra.answers) { d.data.answers = Object.assign({}, d.data.answers || {}, extra.answers); d.data.answersPending = false; }
+    const list = byParent[d.id];
+    if (!list) return;
+    list.sort(function (a, b) { return a.t - b.t; });
+    const merged = Object.assign.apply(null, [{}].concat(list.map(function (x) { return x.answers; })));
+    const v5 = list.some(function (x) { return x.v5; });
+    d.data.answers = Object.assign({}, d.data.answers || {}, merged);
+    d.data.answersPending = v5 ? !list.some(function (x) { return x.final; }) : false;
   });
   // Zuordnung Lead -> Anzeige: Ereignis "abgeschickt" höchstens 2 Minuten neben dem Eingang
   const evs = submits.map(function (s) { const t = toDate(s.data.t); return { t: t, ad: adNameAt(s.data.ad, t), src: s.data.src || '', e: s.data.e }; }).filter(function (e) { return e.t; });
@@ -191,7 +202,7 @@ async function funnel(tok, a) {
     erklaerung: 'Zahlen = Anzahl Besuche (v), die das Ereignis mindestens einmal hatten. ' + STEP_HELP };
 }
 const STEP_HELP = 'Ereignisse: seite = Seite geöffnet, fragebogen_gesehen, gestartet = erste Frage beantwortet, f3_alter, f3_zeithorizont, f3_art, f3_betrag, ' +
-  'f3_erfahrung = Kontaktschritt erreicht, f4_version = Besuch mit Ergebnis-Fragebogen (ab Dez. 2026), f4_kontakt_15plus = Kontaktschritt mit 15+ Jahren (Meta CompleteRegistration), ' +
+  'f3_erfahrung = Kontaktschritt erreicht; Fragebogen neu ab 12.12.2026 (Marker f5_version, Kontaktdaten zuerst): gestartet = Anrede/Name angefangen, f5_kontakt = Seite E-Mail+Telefon erreicht, f5_nummer_start, abgeschickt = Lead gespeichert, danach f5_alter, f5_vorhaben, f5_fertig; f4_version = Besuch mit Ergebnis-Fragebogen (ab Dez. 2026), f4_kontakt_15plus = Kontaktschritt mit 15+ Jahren (Meta CompleteRegistration), ' +
   'f4_nummer_start = Telefonnummer angefangen, f4_nummer_15plus = Nummer + 15+ Jahre (Meta Contact), abgeschickt = Lead; ab_A/ab_B = A/B-Test 29.11.–1.12.; f2_* = Fragebogen 15.–25.11.; schritt_* = bis 15.11. ' +
   'Polizzen-Check (Seite #polizzen-check, ab 6.12.2026): pc_seite = Seite aufgerufen, pc_gesehen = Fragebogen gesehen, pc_gestartet = Frage 1 (Anliegen) beantwortet, pc_vertragsart, pc_seit, pc_kontakt = Kontaktschritt erreicht, pc_nummer_start, pc_abgeschickt = Lead.';
 

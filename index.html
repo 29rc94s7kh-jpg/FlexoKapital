@@ -670,60 +670,51 @@
 
   <!-- ============ ERSTGESPRÄCH (FUNNEL) ============ -->
   <section class="page" id="page-erstgespraech" hidden>
-    <div class="wrap funnel-wrap">
-      <div class="funnel-intro" id="funnelIntro">
-        <p class="funnel-intro-title">Kostenloses Erstgespräch</p>
-        <h2 class="funnel-intro-headline">Finde heraus, ob die <span class="accent">KESt-Ausnahme</span> für dich passt.</h2>
-        <p class="funnel-intro-sub">Ein paar kurze Fragen, ca. 1 Minute &ndash; unverbindlich und persönlich.</p>
-      </div>
+    <div class="wrap funnel-wrap funnel-v5">
+      <!-- Fragebogen v5 (ab 12.12.2026, Raphael): minimalistisch, Sie-Form. Seite 1 Anrede + Name, Seite 2 E-Mail + Telefon
+           (hier wird die Anfrage gespeichert), dann Alter, Vorhaben, Erfahrung, Danke. Nur Feld-Überschriften und Fortschrittsbalken.
+           Vorher (v4, mit Ergebnis-Kontaktschritt am Ende): backups/fragebogen_v5_*/index.html -->
       <div class="funnel-progress">
-        <div class="funnel-progress-track"><div class="funnel-progress-fill" id="funnelFill"></div></div>
-        <div class="funnel-progress-label" id="funnelLabel" aria-live="polite"></div>
+        <div class="funnel-progress-track" role="progressbar" aria-label="Fortschritt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="funnelTrack"><div class="funnel-progress-fill" id="funnelFill"></div></div>
       </div>
 
       <div class="funnel-stage" id="funnelStage">
-        <div class="funnel-step" data-step="1"></div>
-        <div class="funnel-step" data-step="2"></div>
-        <div class="funnel-step" data-step="3"></div>
-        <div class="funnel-step" data-step="4"></div>
-        <div class="funnel-step" data-step="5"></div>
-        <div class="funnel-step" data-step="6"></div>
-
-        <div class="funnel-step funnel-contact-step" data-step="7">
-          <!-- Kontaktschritt schlicht (ab 7.12.2026, wie bis Mitte November): nur ein Abzeichen statt Ergebnis-Block,
-               Name + Telefon Pflicht, E-Mail optional, Nachricht aufklappbar, ein Satz Kleingedrucktes.
-               Abzeichen nur bei 15+ Jahren (renderFunnelResult in js/main.js). Vorher: backups/kontaktschritt_schlicht_* -->
-          <div class="funnel-q funnel-result">
-            <div class="funnel-result-badge" id="funnelResultBadge" hidden><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></i>Passt zu deinen Angaben</div>
-            <h2>Wie erreichen wir dich?</h2>
-            <p class="funnel-result-next">Wir rufen dich innerhalb von 1–2 Werktagen an. Kostenlos und unverbindlich.</p>
-          </div>
-          <form class="funnel-form" id="funnelContactForm" novalidate>
-            <div class="field"><label for="funnelName">Name</label><input type="text" id="funnelName" name="name" autocomplete="name" placeholder="Dein Name" required></div>
-            <div class="field"><label for="funnelPhone">Telefon</label><input type="tel" id="funnelPhone" name="phone" autocomplete="tel" inputmode="tel" placeholder="z. B. 0660 1234567" required></div>
-            <div class="field"><label for="funnelEmail">E-Mail <span class="field-opt">optional</span></label><input type="email" id="funnelEmail" name="email" autocomplete="email" placeholder="für die Terminbestätigung"></div>
-            <button type="button" class="funnel-note-toggle" id="funnelNoteToggle" aria-expanded="false" aria-controls="funnelNoteField">+ Nachricht hinzufügen</button>
-            <div class="field" id="funnelNoteField" hidden><label for="funnelNote">Nachricht <span class="field-opt">optional</span></label><textarea id="funnelNote" name="note" rows="2" placeholder="Willst du uns noch etwas mitteilen?"></textarea></div>
-            <button type="submit" class="cta-btn funnel-submit">Kostenloses Erstgespräch anfragen</button>
-            <p class="form-legal">Mit dem Absenden dürfen wir dich dafür anrufen oder dir schreiben. <a href="#datenschutz" target="_blank" rel="noopener">Datenschutz</a></p>
+        <div class="funnel-step" data-step="1">
+          <p class="funnel-intro-title">Kostenloses Erstgespräch</p>
+          <p class="funnel-lead">Da wir momentan viele Anfragen bekommen, bitten wir Sie, das folgende Formular auszufüllen, damit wir wissen, wie wir Ihnen optimal weiterhelfen können.</p>
+          <form class="funnel-form" id="funnelNameForm" novalidate>
+            <div class="field" id="funnelAnredeField">
+              <span class="field-label" id="funnelAnredeLabel">Anrede</span>
+              <div class="funnel-seg" role="radiogroup" aria-labelledby="funnelAnredeLabel">
+                <button type="button" role="radio" aria-checked="false" data-anrede="Herr">Herr</button>
+                <button type="button" role="radio" aria-checked="false" data-anrede="Frau">Frau</button>
+              </div>
+            </div>
+            <div class="field"><label for="funnelVorname">Vorname</label><input type="text" id="funnelVorname" name="vorname" autocomplete="given-name" required data-msg-missing="Bitte geben Sie Ihren Vornamen ein."></div>
+            <div class="field"><label for="funnelNachname">Nachname</label><input type="text" id="funnelNachname" name="nachname" autocomplete="family-name" required data-msg-missing="Bitte geben Sie Ihren Nachnamen ein."></div>
+            <button type="submit" class="cta-btn funnel-next">Weiter</button>
           </form>
         </div>
 
-        <div class="funnel-step" data-step="8">
+        <div class="funnel-step" data-step="2">
+          <form class="funnel-form" id="funnelContactForm" novalidate>
+            <div class="field"><label for="funnelEmail">E-Mail</label><input type="email" id="funnelEmail" name="email" autocomplete="email" inputmode="email" required data-msg-missing="Bitte geben Sie Ihre E-Mail-Adresse ein." data-msg-invalid="Bitte geben Sie eine gültige E-Mail-Adresse ein."></div>
+            <div class="field"><label for="funnelPhone">Telefon</label><input type="tel" id="funnelPhone" name="phone" autocomplete="tel" inputmode="tel" required data-msg-missing="Bitte geben Sie Ihre Telefonnummer ein."></div>
+            <button type="submit" class="cta-btn funnel-next funnel-submit">Weiter</button>
+            <p class="form-legal">Mit dem Absenden dürfen wir Sie anrufen oder Ihnen schreiben. <a href="#datenschutz" target="_blank" rel="noopener">Datenschutz</a></p>
+          </form>
+        </div>
+
+        <div class="funnel-step" data-step="3"></div>
+        <div class="funnel-step" data-step="4"></div>
+        <div class="funnel-step" data-step="5"></div>
+
+        <div class="funnel-step funnel-done" data-step="6">
           <div class="funnel-q">
-            <h2>Danke — geschafft!</h2>
-            <p>Deine Angaben sind bei uns angekommen.</p>
+            <h2 id="funnelThanksTitle">Vielen Dank!</h2>
+            <p>Wir melden uns innerhalb von 1–2 Werktagen telefonisch bei Ihnen.</p>
           </div>
-          <div class="funnel-booking-card">
-            <div class="funnel-booking-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.362 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.338 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-            </div>
-            <div>
-              <h3>Wir melden uns persönlich bei dir.</h3>
-              <p>Wir rufen dich in der Regel innerhalb von 1–2 Werktagen an, um kurz deine Situation zu besprechen und gemeinsam einen passenden Termin zu finden.</p>
-            </div>
-            <button class="cta-btn ghost" data-nav="start" type="button">Zurück zur Startseite</button>
-          </div>
+          <button class="cta-btn ghost" data-nav="start" type="button">Zur Startseite</button>
         </div>
       </div>
 

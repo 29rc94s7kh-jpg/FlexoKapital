@@ -857,3 +857,25 @@ body.funnel-active .funnel-contact-step .field .field-error{color:#A3372A;}
 #cookie-banner.is-modal .cookie-ico{display:flex;width:30px;height:30px;border-radius:50%;background:rgba(47,99,238,.1);color:#2F63EE;align-items:center;justify-content:center;flex:none;}
 #cookie-banner.is-modal .cookie-ico svg{width:18px;height:18px;}
 #cookie-banner.is-modal .cookie-bar-inner p{font-size:14.5px;line-height:1.55;}
+
+  /* ---- Fragebogen v5 (ab 12.12.2026): minimalistisch, nur Feld-Überschriften + Fortschrittsbalken ---- */
+  .funnel-v5 .funnel-progress{padding:0 0 28px;}
+  .funnel-v5 .funnel-intro-title{margin:0 0 10px;}
+  .funnel-lead{font-size:16px;line-height:1.55;color:var(--text-dim);margin:0 0 26px;max-width:56ch;text-wrap:pretty;}
+  .funnel-v5 .field{margin-bottom:18px;}
+  .funnel-v5 .field label,.funnel-v5 .field-label{display:block;font-size:14px;font-weight:600;color:var(--text);margin-bottom:8px;}
+  .funnel-v5 .field input{font-size:16px;}
+  .funnel-seg{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .funnel-seg button{font:inherit;font-size:16px;font-weight:600;padding:13px 16px;border-radius:12px;border:1px solid var(--border-strong);
+    background:var(--surface);color:var(--text);cursor:pointer;transition:border-color .15s ease,background-color .15s ease,color .15s ease;}
+  .funnel-seg button:hover{border-color:var(--accent);}
+  .funnel-seg button.selected{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);}
+  .funnel-seg button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+  .funnel-seg button:active{transform:scale(.98);}
+  .field.is-invalid .funnel-seg button{border-color:var(--warn);}
+  .funnel-v5 .funnel-next{width:100%;margin-top:6px;}
+  .funnel-v5 .form-legal{margin:14px 0 0;text-align:center;}
+  .funnel-v5 .funnel-done .cta-btn{margin-top:4px;}
+  @media (max-width:760px){ .funnel-lead{font-size:15px;margin-bottom:22px;} .funnel-v5 .funnel-progress{padding-bottom:22px;} }
+  @media (prefers-reduced-motion:reduce){ .funnel-seg button{transition:none;} .funnel-seg button:active{transform:none;} }
+  .funnel-v5 .funnel-multi-next{width:100%;}

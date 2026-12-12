@@ -171,7 +171,6 @@
         else b.removeAttribute('aria-current');
       });
       document.body.classList.toggle('funnel-active', id === 'erstgespraech');
-      if(id !== 'erstgespraech') document.body.classList.remove('funnel-contact');
       // Beim allerersten Aufruf mit #erstgespraech ist der Fragebogen-Code weiter unten noch nicht
       // gelaufen (passiert bei "Bewegung reduzieren", weil dann ohne Verzoegerung umgeschaltet wird).
       // Dann erst nach dem Laden zuruecksetzen, sonst bricht das ganze Skript ab.
@@ -231,71 +230,50 @@
   }
 
   // ---- Erstgespräch funnel ----
-  // Fragebogen v3 (ab 25.11.2026): leichte Ja-Frage zuerst, dann von leicht nach schwer.
-  // Reihenfolge = Schrittnummer (1–6). "Wie möchtest du investieren?" steht direkt vor dem Betrag,
-  // weil der Betrag (5) davon abhängt und dynamisch gebaut wird (siehe renderStep3()).
-  // Die Erfahrungsfrage (6) kommt bewusst zuletzt: wer so weit ist, bricht dort kaum noch ab.
+  // Fragebogen v5 (ab 12.12.2026, Raphael): minimalistisch, Sie-Form, Kontaktdaten zuerst.
+  // 1 Anrede + Vor-/Nachname · 2 E-Mail + Telefon (hier wird die Anfrage gespeichert, Meta „Lead“)
+  // 3 Alter · 4 Vorhaben (Art + Größenordnung in einer Frage) · 5 Erfahrung · 6 Danke.
+  // Die Antworten ab Schritt 3 kommen als eigenes Dokument (source "funnel_antworten", parentLead = Lead-ID),
+  // weil die Website bestehende Leads nicht ändern darf; Dashboard und Connector hängen sie an den Lead.
+  // Nach jeder Antwort wird der bisherige Stand gespeichert, damit auch halbe Antworten ankommen.
+  // Vorher (v4, Fragen zuerst, Kontaktschritt am Ende): backups/fragebogen_v5_*/main.js
   var funnelQuestions = [
-    {field:'kest', q:'Willst du deine Fondsgewinne ohne KESt?', options:[
-      ['ja','Ja, klar','daumen'],
-      ['wie','Erst mal wissen, wie das geht','birne']
-    ]},
-    {field:'alter', q:'Wie alt bist du?', options:[
+    {field:'alter', q:'Wie alt sind Sie?', options:[
       ['u30','unter 30'],
       ['30-39','30–39'],
       ['40-49','40–49'],
       ['50+','ab 50']
     ]},
-    {field:'zeithorizont', q:'Wie lange kannst du das Geld liegen lassen?', options:[
-      ['kurz','unter 15 Jahre','spross'],
-      ['mittel','15–20 Jahre','baum1'],
-      ['lang','20–25 Jahre','baum2'],
-      ['sehr_lang','mehr als 25 Jahre','baum3']
+    {field:'vorhaben', q:'Was haben Sie ungefähr vor?', options:[
+      ['monatlich_bis200','Monatlich bis 200 € sparen'],
+      ['monatlich_200plus','Monatlich mehr als 200 € sparen'],
+      ['einmalig','Einmal einen Betrag anlegen'],
+      ['unsicher','Weiß ich noch nicht']
     ]},
-    {field:'art', q:'Wie möchtest du investieren?', options:[
-      ['einmalig','Einmalbetrag','muenzen'],
-      ['monatlich','Monatlich per Sparplan','kalender'],
-      ['beides','Beides — Einmalbetrag & monatlich','ebenen'],
-      ['unsicher','Weiß ich noch nicht','frage']
-    ]},
-    {field:'groessenordnung', q:'In welcher Größenordnung denkst du?', options:[]}, // dynamisch, siehe renderStep3()
     // Mehrfachauswahl; "Noch nichts davon" schließt die anderen Antworten aus (siehe Klick-Handler)
-    {field:'erfahrung_mit', q:'Womit hast du schon Erfahrung?', multi:true, options:[
-      // Ab 7.12.2026 (Raphael): ETFs/Fonds + Einzelaktien zu „Depot“ zusammengefasst, ETF-Sparplan statt FLV, Krypto raus
-      ['depot','Depot mit Fonds, ETFs oder Aktien','torte'],
-      ['sparplan','ETF-Sparplan','kurve'],
-      ['anderes','Anderes (z. B. Anleihen, Gold, Bausparer)','bank'],
-      ['keine','Noch nichts davon','fahne']
+    {field:'erfahrung_mit', q:'Womit haben Sie schon Erfahrung?', multi:true, options:[
+      ['depot','Depot mit Fonds, ETFs oder Aktien'],
+      ['sparplan','ETF-Sparplan'],
+      ['anderes','Anderes (z. B. Anleihen, Gold, Bausparer)'],
+      ['keine','Noch nichts davon']
     ]}
   ];
+  var FUNNEL_FIRST_QUESTION_STEP = 3; // Frage i steht in Schritt i + 3
   var funnelState = {step:1, answers:{}};
-  // Schritte 1–6 = Fragen, 7 = Kontaktdaten, 8 = Danke
-  var funnelTotal = 8;
-  var FUNNEL_CONTACT_STEP = 7;
-  var FUNNEL_ALMOST_STEP = 6; // Hinweis "Fast geschafft"
-  var FUNNEL_BETRAG_STEP = 5;
-  // Anonyme Trichter-Ereignisse beim Erreichen eines Schritts. Benannt nach der Frage
-  // (nicht nach der Nummer), damit sich die Auswertung bei Umbauten nicht vermischt.
-  // Präfix "f3_" = Fragebogen-Version ab 25.11.2026 (f2_ = 15.–25.11.).
-  // Ereignis beim Erreichen von Schritt n = Frage n-1 beantwortet (Frage 1 loggt "gestartet").
-  var FUNNEL_STEP_EVENTS = {3:'f3_alter', 4:'f3_zeithorizont', 5:'f3_art', 6:'f3_betrag', 7:'f3_erfahrung'};
-
-  // Step 6 ("Womit hast du schon Erfahrung?") is skipped for beginners,
-  // so their path has one step less.
-  // Meta-Pixel: Fragebogen-Fortschritt als Standard-Events melden
-  // (eigene "trackCustom"-Events verwirft Meta bei der Finanzkategorie).
+  var funnelTotal = 6;              // Danke
+  var FUNNEL_NAME_STEP = 1;
+  var FUNNEL_CONTACT_STEP = 2;
+  // Anonyme Trichter-Ereignisse (Präfix "f5_", Besuche erkennbar am Marker "f5_version").
+  // gestartet = erste Eingabe auf Seite 1, f5_kontakt = Seite 2 erreicht, abgeschickt = Anfrage gespeichert,
+  // f5_alter / f5_vorhaben = Frage beantwortet, f5_fertig = alle Fragen beantwortet.
+  var FUNNEL_ANSWER_EVENTS = {alter:'f5_alter', vorhaben:'f5_vorhaben', erfahrung_mit:'f5_fertig'};
+  // Meta-Pixel: nur Standard-Ereignisse (eigene "trackCustom"-Events verwirft Meta bei der Finanzkategorie).
   // Wird nur an Meta gesendet, wenn der Besucher Cookies akzeptiert hat (fbq existiert).
-  // Seit 1.12.2026 blockiert die Cookie-Leiste die Seite nicht mehr: Wer erst antwortet und später
-  // "Akzeptieren" klickt, bekommt die bis dahin passierten Ereignisse nachgeschickt (siehe trackMeta).
-  // Seit 5.12.2026 zwei "Zwischending"-Ereignisse fuer die Optimierung auf passende Leute
-  // (Anlagedauer 15+ Jahre, siehe renderFunnelResult): Kontaktschritt mit 15+ Jahren und
-  // Telefonnummer angefangen (mind. 3 Ziffern) mit 15+ Jahren. Nur Standard-Ereignisse,
-  // die eine Lead-Kampagne als Ziel erlaubt. Es geht nie eine Antwort an Meta, nur das Ereignis.
+  // Es geht nie eine Antwort an Meta, nur das Ereignis. Das Wert-Ereignis „Purchase“ (10.–12.12.2026) ist mit v5
+  // entfallen, weil die Anlagedauer-Frage weggefallen ist; Meta bekommt bei der Anfrage nur „Lead“.
   var FUNNEL_META_EVENTS = {
     FragebogenGestartet: 'ViewContent',
-    FragebogenKontaktschritt: 'InitiateCheckout',
-    Kontaktschritt15: 'CompleteRegistration',
-    Nummer15: 'Contact'
+    FragebogenKontaktschritt: 'InitiateCheckout'
   };
   var funnelTracked = {};
   // Meta-Standard-Ereignis senden oder bis zur Zustimmung merken. Ohne Zustimmung geht nie etwas an Meta.
@@ -316,29 +294,13 @@
     var std = FUNNEL_META_EVENTS[name];
     if(std) trackMeta(std);
   }
-  var FUNNEL_EXPERIENCE_STEP = 0; // Erfahrungsfragen gibt es seit v3 nicht mehr
 
-  // Reihenfolge: Fragen 1–6, Kontaktdaten 7, Danke 8.
-  // Der A/B-Test "Kontaktdaten zuerst" (29.11.–1.12.2026) ist beendet und entfernt: Seit 1.12.2026
-  // zeigt der Kontaktschritt ein Ergebnis aus den Antworten, dafür müssen die Fragen zuerst kommen.
-  var FUNNEL_ORDER = [1, 2, 3, 4, 5, 6, 7, 8];
-  function funnelSkipsExperienceStep(){
-    var e = funnelState.answers.erfahrung;
-    return !!e && e.value === 'einsteiger';
-  }
-  function funnelNextStep(n){
-    var i = FUNNEL_ORDER.indexOf(n);
-    return FUNNEL_ORDER[Math.min(i + 1, FUNNEL_ORDER.length - 1)];
-  }
-  // null = kein Zurück (erster Schritt, Danke-Seite)
+  // Zurück: von Seite 2 auf Seite 1; nach dem Speichern der Anfrage nicht mehr zu den Kontaktdaten zurück
   function funnelPrevStep(n){
-    var i = FUNNEL_ORDER.indexOf(n);
-    if(i <= 0 || n === funnelTotal) return null;
-    return FUNNEL_ORDER[i - 1];
+    if(n === FUNNEL_CONTACT_STEP) return FUNNEL_NAME_STEP;
+    if(n > FUNNEL_FIRST_QUESTION_STEP && n < funnelTotal) return n - 1;
+    return null;
   }
-  // ohne Danke-Bildschirm
-  function funnelDisplayQuestions(){ return FUNNEL_ORDER.length - 1; }
-  function funnelDisplayStep(n){ return FUNNEL_ORDER.indexOf(n) + 1; }
   function updateMultiAnswer(group){
     var sel = Array.prototype.slice.call(group.querySelectorAll('.funnel-opt.selected'));
     if(sel.length){
@@ -353,45 +315,19 @@
     var nextBtn = stepEl && stepEl.querySelector('.funnel-multi-next');
     if(nextBtn) nextBtn.disabled = sel.length === 0;
   }
-
-  // Symbole in den Antworten (ab 7.12.2026): nur wo sie etwas zeigen (Art, Dauer, Erfahrung), nicht bei Alter und Betrag.
-  // Schlüssel = drittes Feld in den Antworten oben. Vorher: backups/icons_bestaetigung_*
-  var FUNNEL_ICON_PATHS = {
-    daumen:'<path d="M7 10v11H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h3z"/><path d="M7 10l4-7a2.5 2.5 0 0 1 3 2.5V9h5a2 2 0 0 1 2 2.3l-1.2 7.5A2 2 0 0 1 17.8 21H7"/>',
-    birne:'<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
-    spross:'<path d="M12 21v-9"/><path d="M12 12C12 8 9.5 5.5 5 5.5c0 4.2 2.8 6.5 7 6.5z"/><path d="M12 10c0-3.2 2.2-5.5 6.5-5.5 0 3.3-2.3 5.5-6.5 5.5z"/>',
-    baum1:'<path d="M8.5 15a4 4 0 0 1-.6-7.95A4.5 4.5 0 0 1 16.4 7a4 4 0 0 1-.9 8z"/><path d="M12 15v6M12 18l-2-1.5"/>',
-    baum2:'<path d="M12 2.5 6.5 10h3L6 15.5h12L14.5 10h3z"/><path d="M12 15.5V21"/>',
-    baum3:'<path d="M5.5 15a3 3 0 0 1-.4-5.95A3.4 3.4 0 0 1 11.3 9a3 3 0 0 1-.8 6z"/><path d="M8 15v6"/><path d="M16.5 3.5 12.8 9h2.4L12 14h9l-3.2-5h2.4z"/><path d="M16.5 14v7"/>',
-    muenzen:'<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/>',
-    kalender:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
-    ebenen:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
-    frage:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.8 1c0 1.7-2.3 2.2-2.3 3.5M12 17h.01"/>',
-    torte:'<path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.4A9 9 0 0 1 20.6 9H15z"/>',
-    kurve:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
-    bank:'<path d="M3 10h18L12 4z"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/>',
-    fahne:'<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>'
-  };
   function funnelOptButton(opt){
-    var ico = opt[2] && FUNNEL_ICON_PATHS[opt[2]];
-    if(!ico) return '<button type="button" class="funnel-opt" data-value="'+opt[0]+'" data-label="'+opt[1]+'">'+opt[1]+'</button>';
-    return '<button type="button" class="funnel-opt has-ico" data-value="'+opt[0]+'" data-label="'+opt[1]+'">' +
-      '<span class="funnel-opt-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+ico+'</svg></span>' +
-      '<span class="funnel-opt-text">'+opt[1]+'</span></button>';
+    return '<button type="button" class="funnel-opt" data-value="'+opt[0]+'" data-label="'+opt[1]+'">'+opt[1]+'</button>';
   }
-
   function renderFunnelQuestions(){
     funnelQuestions.forEach(function(q, i){
-      if(q.field === 'groessenordnung') return; // dynamisch, siehe renderStep3()
-      var stepEl = document.querySelector('.funnel-step[data-step="'+(i+1)+'"]');
+      var stepEl = document.querySelector('.funnel-step[data-step="'+(i + FUNNEL_FIRST_QUESTION_STEP)+'"]');
       if(!stepEl) return;
-      var optsHtml = q.options.map(funnelOptButton).join('');
       var isMulti = !!q.multi;
       stepEl.innerHTML =
-        '<div class="funnel-q"><h2>'+q.q+'</h2>' +
-          (isMulti ? '<p>Mehrfachauswahl möglich.</p>' : '') + '</div>' +
-        '<div class="funnel-options'+(isMulti ? ' is-multi' : '')+'" data-field="'+q.field+'"'+(isMulti ? ' data-multi="1"' : '')+'>'+optsHtml+'</div>' +
-        (isMulti ? '<button type="button" class="cta-btn funnel-multi-next" disabled>Weiter</button>' : '');
+        '<div class="funnel-q"><h2>'+q.q+'</h2>' + (isMulti ? '<p>Mehrere Antworten möglich.</p>' : '') + '</div>' +
+        '<div class="funnel-options'+(isMulti ? ' is-multi' : '')+'" data-field="'+q.field+'"'+(isMulti ? ' data-multi="1"' : '')+'>' +
+          q.options.map(funnelOptButton).join('') + '</div>' +
+        (isMulti ? '<button type="button" class="cta-btn funnel-multi-next" disabled>Abschließen</button>' : '');
     });
   }
   renderFunnelQuestions();
@@ -441,153 +377,102 @@
   }
   renderCompareTable();
 
-  // Step 3 depends on the answer to step 2 ("Wie möchtest du investieren?"):
-  // lump sum, monthly savings rate, or both — each gets realistic, matching ranges.
-  var funnelLumpOptions = [
-    ['bis5k','bis 5.000 €'],
-    ['5-20k','5.000–20.000 €'],
-    ['20-50k','20.000–50.000 €'],
-    ['50k+','mehr als 50.000 €']
-  ];
-  var funnelRateOptions = [
-    ['bis150','bis 150 €'],
-    ['150-400','150–400 €'],
-    ['400-800','400–800 €'],
-    ['800-1500','800–1.500 €'],
-    ['1500+','mehr als 1.500 €']
-  ];
-  function funnelOptsHtml(field, opts){
-    return '<div class="funnel-options" data-field="'+field+'">' +
-      opts.map(function(opt){
-        return '<button type="button" class="funnel-opt" data-value="'+opt[0]+'" data-label="'+opt[1]+'">'+opt[1]+'</button>';
-      }).join('') +
-      '</div>';
-  }
-  function renderStep3(){
-    var stepEl = document.querySelector('.funnel-step[data-step="'+FUNNEL_BETRAG_STEP+'"]');
-    if(!stepEl) return;
-    var artVal = funnelState.answers.art ? funnelState.answers.art.value : 'einmalig';
-    var eyebrow = '';
-    var html;
-    if(artVal === 'monatlich'){
-      html = '<div class="funnel-q">'+eyebrow+'<h2>Wie viel möchtest du monatlich investieren?</h2></div>' +
-        funnelOptsHtml('sparrate', funnelRateOptions);
-    } else if(artVal === 'beides'){
-      html = '<div class="funnel-q">'+eyebrow+'<h2>Wie viel möchtest du investieren?</h2><p>Einmalig und monatlich — wähl bei beidem eine Größenordnung.</p></div>' +
-        '<div class="funnel-opt-group-label">Einmalbetrag</div>' + funnelOptsHtml('einmalbetrag', funnelLumpOptions) +
-        '<div class="funnel-opt-group-label">Monatliche Sparrate</div>' + funnelOptsHtml('sparrate', funnelRateOptions);
-    } else {
-      html = '<div class="funnel-q">'+eyebrow+'<h2>In welcher Größenordnung denkst du?</h2></div>' +
-        funnelOptsHtml('groessenordnung', funnelLumpOptions);
-    }
-    stepEl.innerHTML = html;
-  }
-
   function updateFunnelProgress(){
     var fill = document.getElementById('funnelFill');
-    var label = document.getElementById('funnelLabel');
-    if(!fill || !label) return;
-    // Balken ohne Zahlen: schon beim ersten Schritt ein Stück gefüllt, voll erst nach dem Absenden
-    var step = funnelState.step;
-    var pct = step >= funnelTotal ? 100 : Math.round(funnelDisplayStep(step) / (funnelDisplayQuestions() + 1) * 100);
+    var track = document.getElementById('funnelTrack');
+    if(!fill) return;
+    // Schon auf Seite 1 ein Stück gefüllt, voll erst auf der Danke-Seite
+    var pct = funnelState.step >= funnelTotal ? 100 : Math.round(funnelState.step / funnelTotal * 100);
     fill.style.width = pct + '%';
-    label.textContent = step === FUNNEL_CONTACT_STEP ? 'Letzter Schritt' : (step === FUNNEL_ALMOST_STEP ? 'Fast geschafft' : '');
-  }
-
-  // ---- Ergebnis im Kontaktschritt (ab 1.12.2026) ----
-  // Zeigt nur, was passt, nie etwas Negatives. Ab 15 Jahren Zeit: "passt" + Zeitraum-Haken.
-  // Unter 15 Jahren: neutrale Überschrift ohne Zeitraum-Haken. Allgemein, keine Anlageempfehlung.
-  var funnelResultKind = null; // 'passt' | 'neutral', wird mit dem Lead gespeichert
-  var FUNNEL_RESULT_ART = {
-    einmalig: 'Einmalbetrag – geht',
-    monatlich: 'Monatlich investieren – geht',
-    beides: 'Einmalbetrag und monatlich – geht beides',
-    unsicher: 'Einmalig oder monatlich – muss noch nicht feststehen'
-  };
-  // Erfahrung: die erste passende Antwort gewinnt (Reihenfolge = Priorität)
-  var FUNNEL_RESULT_ERFAHRUNG = [
-    ['sparplan', 'Einen Sparplan kennst du schon – der Unterschied liegt in der Steuer'],
-    ['depot', 'Fonds und ETFs kennst du schon – der Unterschied liegt in der Steuer'],
-    ['anderes', 'Erfahrung mit Geldanlage hast du schon']
-  ];
-  function renderFunnelResult(){
-    var a = funnelState.answers;
-    var zh = a.zeithorizont && a.zeithorizont.value;
-    var longTerm = zh === 'mittel' || zh === 'lang' || zh === 'sehr_lang';
-    funnelResultKind = longTerm ? 'passt' : 'neutral';
-    var items = [];
-    if(longTerm) items.push((zh === 'sehr_lang' ? 'Mehr als 25 Jahre' : a.zeithorizont.label) + ' Zeit – genau dafür ist sie gemacht');
-    if(a.art && FUNNEL_RESULT_ART[a.art.value]) items.push(FUNNEL_RESULT_ART[a.art.value]);
-    var exp = a.erfahrung_mit ? String(a.erfahrung_mit.value).split(',') : [];
-    if(exp.indexOf('keine') !== -1) items.push('Kein Vorwissen nötig');
-    else {
-      for(var i = 0; i < FUNNEL_RESULT_ERFAHRUNG.length; i++){
-        if(exp.indexOf(FUNNEL_RESULT_ERFAHRUNG[i][0]) !== -1){ items.push(FUNNEL_RESULT_ERFAHRUNG[i][1]); break; }
-      }
-    }
-    // Ab 7.12.2026: statt Ergebnis-Block nur ein Abzeichen „Passt zu deinen Angaben“ (bei 15+ Jahren)
-    var badge = document.getElementById('funnelResultBadge');
-    if(badge) badge.hidden = !longTerm;
-    var eyebrow = document.getElementById('funnelResultEyebrow');
-    var title = document.getElementById('funnelResultTitle');
-    var list = document.getElementById('funnelResultList');
-    if(eyebrow){ eyebrow.textContent = longTerm ? 'Dein Ergebnis' : 'Deine Angaben'; eyebrow.classList.toggle('is-neutral', !longTerm); }
-    if(title) title.textContent = longTerm ? 'Die KESt-Ausnahme passt zu deinen Angaben.' : 'Danke! Jetzt schauen wir, was für dich drin ist.';
-    if(list){
-      list.innerHTML = '';
-      items.forEach(function(t){ var li = document.createElement('li'); li.textContent = t; list.appendChild(li); });
-      list.hidden = items.length === 0;
-    }
+    if(track) track.setAttribute('aria-valuenow', String(pct));
   }
 
   function funnelGoTo(n){
-    if(n === FUNNEL_CONTACT_STEP) renderFunnelResult();
     document.querySelectorAll('.funnel-step').forEach(function(s){ s.classList.remove('active'); });
     var target = document.querySelector('.funnel-step[data-step="'+n+'"]');
     if(target) target.classList.add('active');
     funnelState.step = n;
-    // Im Kontaktschritt die Cookie-Leiste nicht über den Absenden-Button legen
-    document.body.classList.toggle('funnel-contact', n === FUNNEL_CONTACT_STEP);
-    // Meta-Ereignis "Kontaktschritt" beim Erreichen der Kontaktdaten
-    if(n === FUNNEL_CONTACT_STEP) trackFunnelOnce('FragebogenKontaktschritt');
-    if(n === FUNNEL_CONTACT_STEP && funnelResultKind === 'passt'){
-      trackFunnelOnce('Kontaktschritt15');
-      logVisitEvent('f4_kontakt_15plus');
+    if(n === FUNNEL_CONTACT_STEP){
+      trackFunnelOnce('FragebogenKontaktschritt');
+      logVisitEvent('f5_kontakt');
     }
-    if(FUNNEL_STEP_EVENTS[n]) logVisitEvent(FUNNEL_STEP_EVENTS[n]);
-    var intro = document.getElementById('funnelIntro');
-    if(intro) intro.hidden = (n !== FUNNEL_ORDER[0]);
+    if(n === funnelTotal){
+      var a = funnelState.answers, title = document.getElementById('funnelThanksTitle');
+      if(title) title.textContent = (a._anrede && a._nachname) ? 'Vielen Dank, ' + a._anrede + ' ' + a._nachname + '!' : 'Vielen Dank!';
+    }
     var back = document.getElementById('funnelBack');
     if(back) back.hidden = (funnelPrevStep(n) === null);
-    // Nach einem langen Schritt (z. B. Kontaktdaten) wieder nach oben, damit die nächste Frage sichtbar ist
+    // Nach einem langen Schritt wieder nach oben, damit die nächste Seite ganz sichtbar ist
     var stageEl = document.getElementById('funnelStage');
     if(stageEl){
       var topY = stageEl.getBoundingClientRect().top;
       if(topY < 70) window.scrollTo({top: 0, behavior: prefersReduced ? 'auto' : 'smooth'});
     }
-    if(n === FUNNEL_BETRAG_STEP && !target.innerHTML.trim()) renderStep3();
     updateFunnelProgress();
   }
 
   function resetFunnel(){
+    // Wer schon abgeschickt hat und zurück auf #erstgespraech kommt, landet wieder auf der Danke-Seite
+    if(funnelLeadSent){ funnelGoTo(funnelState.step >= FUNNEL_FIRST_QUESTION_STEP ? funnelState.step : funnelTotal); return; }
     funnelState.step = 1;
     funnelState.answers = {};
-    funnelTracked = {};
-    document.querySelectorAll('.funnel-opt.selected').forEach(function(b){ b.classList.remove('selected'); });
+    document.querySelectorAll('#funnelStage .funnel-opt.selected').forEach(function(b){ b.classList.remove('selected'); });
     document.querySelectorAll('.funnel-multi-next').forEach(function(b){ b.disabled = true; });
-    var form = document.getElementById('funnelContactForm');
-    if(form) form.reset();
-    funnelGoTo(FUNNEL_ORDER[0]);
+    setFunnelAnrede(null);
+    ['funnelNameForm', 'funnelContactForm'].forEach(function(id){ var f = document.getElementById(id); if(f) f.reset(); });
+    funnelGoTo(FUNNEL_NAME_STEP);
   }
 
   function buildFunnelNotes(){
-    var lines = funnelQuestions.map(function(q){
+    return funnelQuestions.map(function(q){
       var a = funnelState.answers[q.field];
       return a ? (q.q + ' → ' + a.label) : null;
-    }).filter(Boolean);
-    if(funnelState.answers.einmalbetrag) lines.push('Einmalbetrag → ' + funnelState.answers.einmalbetrag.label);
-    if(funnelState.answers.sparrate) lines.push('Monatliche Sparrate → ' + funnelState.answers.sparrate.label);
-    return lines.join(' | ');
+    }).filter(Boolean).join(' | ');
+  }
+  function funnelPublicAnswers(){
+    var out = {};
+    Object.keys(funnelState.answers).forEach(function(k){ if(k.indexOf('_') !== 0) out[k] = funnelState.answers[k]; });
+    return out;
+  }
+
+  // ---- Speichern ----
+  var funnelLeadId = null, funnelLeadSent = false, funnelLeadFailed = false;
+  // Bisherigen Stand der Antworten an den Lead hängen (jedes Mal ein neues Dokument mit allen Antworten bis jetzt;
+  // Dashboard/Connector nehmen pro Feld die neueste Antwort). Wenn die Anfrage beim Absenden nicht gespeichert
+  // werden konnte, wird am Ende die ganze Anfrage samt Antworten noch einmal versucht.
+  function saveFunnelAnswers(final){
+    var tries = 0;
+    (function attempt(){
+      if(!funnelLeadId){
+        if(!funnelLeadFailed && ++tries <= 20){ setTimeout(attempt, 500); return; }
+        if(final && funnelLeadFailed){
+          funnelLeadFailed = false;
+          var p = funnelLeadPayload();
+          p.answersPending = false;
+          saveLead(p).then(function(res){ if(res.ok){ funnelLeadId = res.id; logVisitEvent('abgeschickt'); notifyNewLead('funnel'); } });
+        }
+        return;
+      }
+      saveLead({ source: 'funnel_antworten', parentLead: funnelLeadId, answers: funnelPublicAnswers(), message: buildFunnelNotes(), final: !!final });
+    })();
+  }
+  function funnelLeadPayload(){
+    var a = funnelState.answers;
+    return {
+      source: 'erstgespraech_funnel',
+      funnelVersion: 'v5',
+      anrede: a._anrede,
+      name: (a._vorname + ' ' + a._nachname).trim(),
+      vorname: a._vorname,
+      nachname: a._nachname,
+      email: a._email,
+      phone: a._phone,
+      message: buildFunnelNotes(),
+      answers: Object.assign({anrede: {value: a._anrede === 'Frau' ? 'frau' : 'herr', label: a._anrede}}, funnelPublicAnswers(), {
+        _name: (a._vorname + ' ' + a._nachname).trim(), _email: a._email, _phone: a._phone
+      }),
+      answersPending: true
+    };
   }
 
   var funnelStage = document.getElementById('funnelStage');
@@ -595,16 +480,155 @@
   if(funnelStage && 'IntersectionObserver' in window){
     var funnelSeenObserver = new IntersectionObserver(function(entries){
       entries.forEach(function(en){
-        if(en.isIntersecting){ logVisitEvent('fragebogen_gesehen'); logVisitEvent('f4_version'); funnelSeenObserver.disconnect(); }
+        if(en.isIntersecting){ logVisitEvent('fragebogen_gesehen'); logVisitEvent('f5_version'); funnelSeenObserver.disconnect(); }
       });
     }, {threshold: 0.4});
     funnelSeenObserver.observe(funnelStage);
   }
+  function funnelStarted(){
+    if(funnelTracked._started) return;
+    funnelTracked._started = true;
+    trackFunnelOnce('FragebogenGestartet');
+    logVisitEvent('gestartet');
+  }
+
+  // ---- Seite 1: Anrede + Name ----
+  var funnelNameForm = document.getElementById('funnelNameForm');
+  var funnelAnredeField = document.getElementById('funnelAnredeField');
+  function setFunnelAnrede(val){
+    funnelState.answers._anrede = val || undefined;
+    if(!val) delete funnelState.answers._anrede;
+    if(!funnelAnredeField) return;
+    funnelAnredeField.querySelectorAll('[data-anrede]').forEach(function(b){
+      var on = b.dataset.anrede === val;
+      b.classList.toggle('selected', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    if(val){
+      funnelAnredeField.classList.remove('is-invalid');
+      var err = funnelAnredeField.querySelector('.field-error');
+      if(err) err.parentNode.removeChild(err);
+    }
+  }
+  if(funnelAnredeField){
+    funnelAnredeField.addEventListener('click', function(e){
+      var b = e.target.closest && e.target.closest('[data-anrede]');
+      if(!b) return;
+      funnelStarted();
+      setFunnelAnrede(b.dataset.anrede);
+    });
+    // Pfeiltasten wie bei Radio-Buttons
+    funnelAnredeField.addEventListener('keydown', function(e){
+      if(e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      var bs = funnelAnredeField.querySelectorAll('[data-anrede]');
+      var i = e.key === 'ArrowRight' ? 1 : 0;
+      bs[i].focus(); setFunnelAnrede(bs[i].dataset.anrede); funnelStarted();
+      e.preventDefault();
+    });
+  }
+  if(funnelNameForm){
+    funnelNameForm.addEventListener('input', funnelStarted);
+    funnelNameForm.addEventListener('submit', function(e){
+      e.preventDefault();
+      var okAnrede = !!funnelState.answers._anrede;
+      if(!okAnrede && funnelAnredeField && !funnelAnredeField.querySelector('.field-error')){
+        funnelAnredeField.classList.add('is-invalid');
+        var m = document.createElement('p'); m.className = 'field-error'; m.textContent = 'Bitte wählen Sie eine Anrede.';
+        funnelAnredeField.appendChild(m);
+      }
+      var okFields = funnelNameForm.checkValidity();
+      if(!okFields) funnelNameForm.reportValidity();
+      if(!okAnrede || !okFields){
+        if(!okAnrede && okFields){ var first = funnelAnredeField && funnelAnredeField.querySelector('[data-anrede]'); if(first) first.focus(); }
+        return;
+      }
+      funnelStarted();
+      funnelState.answers._vorname = document.getElementById('funnelVorname').value.trim().replace(/\s+/g, ' ');
+      funnelState.answers._nachname = document.getElementById('funnelNachname').value.trim().replace(/\s+/g, ' ');
+      funnelGoTo(FUNNEL_CONTACT_STEP);
+    });
+  }
+
+  // ---- Seite 2: E-Mail + Telefon, Anfrage speichern ----
+  var funnelContactForm = document.getElementById('funnelContactForm');
+  // Telefon: jede Schreibweise erlaubt, aber mindestens 8 Ziffern (gegen Tippfehler/Fantasienummern)
+  var funnelPhoneInput = document.getElementById('funnelPhone');
+  function checkFunnelPhone(){
+    if(!funnelPhoneInput) return;
+    var digits = funnelPhoneInput.value.replace(/\D/g, '').length;
+    funnelPhoneInput.setCustomValidity(funnelPhoneInput.value.trim() && digits < 8 ? 'Bitte geben Sie Ihre vollständige Telefonnummer ein.' : '');
+  }
+  if(funnelPhoneInput) funnelPhoneInput.addEventListener('input', checkFunnelPhone);
+  // Wie im Polizzen-Check (js/polizzen.js, cleanPhone): Nummer einheitlich speichern,
+  // z. B. „0660/123 45 67“ -> „+43 660 1234567“. Unbekannte Formate bleiben, wie eingegeben (nur doppelte Leerzeichen raus).
+  function cleanFunnelPhone(raw){
+    var s = String(raw || '').trim(), p = s.replace(/[^\d+]/g, '');
+    if(p.indexOf('00') === 0) p = '+' + p.slice(2);
+    else if(p.charAt(0) === '0') p = '+43' + p.slice(1);
+    else if(p.charAt(0) !== '+' && /^43\d{8,}$/.test(p)) p = '+' + p;
+    if(p.charAt(0) !== '+' || p.length < 9) return s.replace(/\s+/g, ' ');
+    var d = p.slice(1);
+    if(d.indexOf('43') === 0){
+      var rest = d.slice(2);
+      return /^6\d{2}/.test(rest) ? '+43 ' + rest.slice(0, 3) + ' ' + rest.slice(3) : '+43 ' + rest;
+    }
+    return '+' + d;
+  }
+  // "Nummer angefangen": ab 3 Ziffern (auch bei Autofill), je Besuch nur einmal
+  if(funnelPhoneInput) funnelPhoneInput.addEventListener('input', function(){
+    if(funnelPhoneInput.value.replace(/\D/g, '').length >= 3) logVisitEvent('f5_nummer_start');
+  });
+  if(funnelContactForm){
+    funnelContactForm.addEventListener('submit', function(e){
+      e.preventDefault();
+      checkFunnelPhone();
+      if(!funnelContactForm.checkValidity()){ funnelContactForm.reportValidity(); return; }
+      if(funnelLeadSent){ funnelGoTo(FUNNEL_FIRST_QUESTION_STEP); return; }
+      funnelLeadSent = true;
+      var a = funnelState.answers;
+      a._email = document.getElementById('funnelEmail').value.trim().toLowerCase();
+      a._phone = cleanFunnelPhone(document.getElementById('funnelPhone').value);
+      // Button lädt kurz und zeigt „Gesendet“; spätestens nach 1,5 s geht es weiter, auch wenn das Speichern
+      // noch läuft oder scheitert (nie blockieren, siehe saveFunnelAnswers).
+      var fb = window.flexoFeedback, btn = funnelContactForm.querySelector('button[type="submit"]'), done = false;
+      function next(){
+        if(done) return;
+        done = true;
+        if(!fb || !btn){ funnelGoTo(FUNNEL_FIRST_QUESTION_STEP); return; }
+        fb.buttonState(btn, 'success', 'Gesendet');
+        setTimeout(function(){ funnelGoTo(FUNNEL_FIRST_QUESTION_STEP); fb.buttonState(btn, null); btn.disabled = false; }, prefersReduced ? 0 : 500);
+      }
+      if(fb && btn){ btn.disabled = true; fb.buttonState(btn, 'loading'); }
+      saveLead(funnelLeadPayload()).then(function(res){
+        if(res.ok){
+          funnelLeadId = res.id;
+          logVisitEvent('abgeschickt');
+          notifyNewLead('funnel');
+          trackMeta('Lead', {content_category: 'erstgespraech_funnel'});
+          // EmailJS-Vorlage: name = „Herr Muster“ (für die Sie-Anrede), dazu einzeln anrede/vorname/nachname
+          sendConfirmationEmail(EMAILJS_TEMPLATE_FUNNEL, {
+            name: a._anrede + ' ' + a._nachname,
+            anrede: a._anrede, vorname: a._vorname, nachname: a._nachname,
+            email: a._email, phone: a._phone, note: ''
+          });
+        } else {
+          funnelLeadFailed = true;
+        }
+        next();
+      }, function(){ funnelLeadFailed = true; next(); });
+      setTimeout(next, 1500);
+    });
+  }
+
+  // ---- Seiten 3–5: Fragen ----
   if(funnelStage){
     funnelStage.addEventListener('click', function(e){
       var multiNext = e.target.closest && e.target.closest('.funnel-multi-next');
       if(multiNext){
-        if(!multiNext.disabled) funnelGoTo(funnelNextStep(funnelState.step));
+        if(multiNext.disabled) return;
+        logVisitEvent(FUNNEL_ANSWER_EVENTS.erfahrung_mit);
+        saveFunnelAnswers(true);
+        funnelGoTo(funnelTotal);
         return;
       }
       var btn = e.target.closest && e.target.closest('.funnel-opt');
@@ -626,42 +650,11 @@
       group.querySelectorAll('.funnel-opt').forEach(function(b){ b.classList.remove('selected'); });
       btn.classList.add('selected');
       funnelState.answers[group.dataset.field] = {value:btn.dataset.value, label:btn.dataset.label};
-      if(group.dataset.field === 'kest'){
-        trackFunnelOnce('FragebogenGestartet');
-        logVisitEvent('gestartet');
-      }
-
-      // Der Betrag (Schritt 5) hängt von dieser Antwort ab, und die Feldnamen ändern
-      // sich je nach Weg: alte Betragsantworten löschen und neu bauen.
-      if(group.dataset.field === 'art'){
-        delete funnelState.answers.groessenordnung;
-        delete funnelState.answers.einmalbetrag;
-        delete funnelState.answers.sparrate;
-        renderStep3();
-      }
-
-      // beginners skip "Womit hast du schon Erfahrung?", so drop any earlier answer to it
-      if(group.dataset.field === 'erfahrung' && btn.dataset.value === 'einsteiger'){
-        var expGroup = document.querySelector('.funnel-options[data-field="erfahrung_mit"]');
-        if(expGroup){
-          expGroup.querySelectorAll('.funnel-opt.selected').forEach(function(b){ b.classList.remove('selected'); });
-          updateMultiAnswer(expGroup);
-        }
-      }
-
-      // a step can hold more than one option group (e.g. "beides" asks for
-      // both a lump sum and a monthly rate) — only advance once every group
-      // on the current step has an answer.
-      var activeStep = document.querySelector('.funnel-step.active');
-      var allGroups = activeStep ? activeStep.querySelectorAll('.funnel-options') : [];
-      var allAnswered = Array.prototype.every.call(allGroups, function(g){
-        return g.querySelector('.funnel-opt.selected') !== null;
-      });
-      if(!allAnswered) return;
-
-      var next = funnelNextStep(funnelState.step);
-      if(prefersReduced){ funnelGoTo(next); }
-      else { setTimeout(function(){ funnelGoTo(next); }, 320); }
+      if(FUNNEL_ANSWER_EVENTS[group.dataset.field]) logVisitEvent(FUNNEL_ANSWER_EVENTS[group.dataset.field]);
+      saveFunnelAnswers(false);
+      var nextStep = funnelState.step + 1;
+      if(prefersReduced){ funnelGoTo(nextStep); }
+      else { setTimeout(function(){ funnelGoTo(nextStep); }, 320); }
     });
   }
   var funnelBackBtn = document.getElementById('funnelBack');
@@ -669,111 +662,6 @@
     funnelBackBtn.addEventListener('click', function(){
       var prev = funnelPrevStep(funnelState.step);
       if(prev) funnelGoTo(prev);
-    });
-  }
-  var funnelContactForm = document.getElementById('funnelContactForm');
-  // Telefon: jede Schreibweise erlaubt, aber mindestens 8 Ziffern (gegen Tippfehler/Fantasienummern)
-  var funnelPhoneInput = document.getElementById('funnelPhone');
-  function checkFunnelPhone(){
-    if(!funnelPhoneInput) return;
-    var digits = funnelPhoneInput.value.replace(/\D/g, '').length;
-    funnelPhoneInput.setCustomValidity(funnelPhoneInput.value.trim() && digits < 8 ? 'Bitte gib deine vollständige Telefonnummer ein.' : '');
-  }
-  if(funnelPhoneInput) funnelPhoneInput.addEventListener('input', checkFunnelPhone);
-  // Ab 7.12.2026 wie im Polizzen-Check (js/polizzen.js, cleanPhone): Nummer einheitlich speichern,
-  // z. B. „0660/123 45 67“ -> „+43 660 1234567“. Unbekannte Formate bleiben, wie eingegeben (nur doppelte Leerzeichen raus).
-  function cleanFunnelPhone(raw){
-    var s = String(raw || '').trim(), p = s.replace(/[^\d+]/g, '');
-    if(p.indexOf('00') === 0) p = '+' + p.slice(2);
-    else if(p.charAt(0) === '0') p = '+43' + p.slice(1);
-    else if(p.charAt(0) !== '+' && /^43\d{8,}$/.test(p)) p = '+' + p;
-    if(p.charAt(0) !== '+' || p.length < 9) return s.replace(/\s+/g, ' ');
-    var d = p.slice(1);
-    if(d.indexOf('43') === 0){
-      var rest = d.slice(2);
-      return /^6\d{2}/.test(rest) ? '+43 ' + rest.slice(0, 3) + ' ' + rest.slice(3) : '+43 ' + rest;
-    }
-    return '+' + d;
-  }
-  // "Nummer angefangen": ab 3 Ziffern (auch bei Autofill), je Besuch nur einmal
-  function trackFunnelPhoneStart(){
-    if(!funnelPhoneInput || funnelPhoneInput.value.replace(/\D/g, '').length < 3) return;
-    logVisitEvent('f4_nummer_start');
-    if(funnelResultKind === 'passt'){
-      trackFunnelOnce('Nummer15');
-      logVisitEvent('f4_nummer_15plus');
-    }
-  }
-  if(funnelPhoneInput) funnelPhoneInput.addEventListener('input', trackFunnelPhoneStart);
-  // Nachricht ist eingeklappt und erscheint erst auf Klick
-  var funnelNoteToggle = document.getElementById('funnelNoteToggle');
-  if(funnelNoteToggle){
-    funnelNoteToggle.addEventListener('click', function(){
-      var noteField = document.getElementById('funnelNoteField');
-      if(noteField) noteField.hidden = false;
-      funnelNoteToggle.hidden = true;
-      funnelNoteToggle.setAttribute('aria-expanded', 'true');
-      var ta = document.getElementById('funnelNote');
-      if(ta) ta.focus();
-    });
-  }
-  if(funnelContactForm){
-    funnelContactForm.addEventListener('submit', function(e){
-      e.preventDefault();
-      checkFunnelPhone();
-      if(!funnelContactForm.checkValidity()){ funnelContactForm.reportValidity(); return; }
-      // Ab 7.12.2026 ein Feld „Name“; fürs Dashboard (Anrede, WhatsApp) in Vor- und Nachname aufgeteilt
-      var funnelFullName = document.getElementById('funnelName').value.trim().replace(/\s+/g, ' ');
-      var funnelFirst = funnelFullName.split(' ')[0] || '';
-      var funnelLast = funnelFullName.split(' ').slice(1).join(' ');
-      funnelState.answers._name = funnelFullName;
-      funnelState.answers._email = document.getElementById('funnelEmail').value.trim().toLowerCase();
-      funnelState.answers._phone = cleanFunnelPhone(document.getElementById('funnelPhone').value);
-      var funnelVisitorNote = document.getElementById('funnelNote').value.trim();
-      var leadPayload = {
-        source: 'erstgespraech_funnel',
-        name: funnelState.answers._name,
-        vorname: funnelFirst,
-        nachname: funnelLast,
-        email: funnelState.answers._email,
-        phone: funnelState.answers._phone,
-        message: buildFunnelNotes(),
-        visitorNote: funnelVisitorNote,
-        answers: JSON.parse(JSON.stringify(funnelState.answers)),
-        resultShown: funnelResultKind
-      };
-      // Rückmeldung wie im Polizzen-Check (ab 7.12.2026): Button lädt, zeigt kurz „Gesendet“, dann Danke-Schritt.
-      // Spätestens nach 1,5 s geht es weiter, auch wenn das Speichern noch läuft oder scheitert (nie blockieren).
-      var fb = window.flexoFeedback, funnelSubmitBtn = funnelContactForm.querySelector('button[type="submit"]'), funnelFinished = false;
-      function funnelFinish(){
-        if(funnelFinished) return;
-        funnelFinished = true;
-        if(!fb || !funnelSubmitBtn){ funnelGoTo(funnelTotal); return; }
-        fb.buttonState(funnelSubmitBtn, 'success', 'Gesendet');
-        setTimeout(function(){ funnelGoTo(funnelTotal); fb.buttonState(funnelSubmitBtn, null); funnelSubmitBtn.disabled = false; }, prefersReduced ? 0 : 650);
-      }
-      if(fb && funnelSubmitBtn){ funnelSubmitBtn.disabled = true; fb.buttonState(funnelSubmitBtn, 'loading'); }
-      saveLead(leadPayload).then(function(res){
-        if(res.ok){
-          logVisitEvent('abgeschickt');
-          notifyNewLead('funnel');
-          trackMeta('Lead', {content_category: 'erstgespraech_funnel'});
-          // Ab 10.12.2026 zusätzlich ein Wert-Signal für eine spätere Wert-Optimierung (Kampagnenziel „Umsatz“,
-          // „Wert der Conversions maximieren“): jede Anfrage als Standard-Ereignis „Purchase“ mit Wert –
-          // 15+ Jahre Zeit (Ergebnis „passt“) = 100, sonst 30. So nimmt Meta alle Leads mit, gewichtet aber die passenden höher.
-          // Es geht keine Antwort an Meta, nur Ereignis und Wert; ohne Cookie-Zustimmung gar nichts (trackMeta).
-          trackMeta('Purchase', {value: funnelResultKind === 'passt' ? 100 : 30, currency: 'EUR', content_category: 'erstgespraech_funnel'});
-          // Bestätigungsmail nur, wenn eine E-Mail angegeben wurde (seit 1.12.2026 optional)
-          if(funnelState.answers._email) sendConfirmationEmail(EMAILJS_TEMPLATE_FUNNEL, {
-            name: funnelState.answers._name,
-            email: funnelState.answers._email,
-            phone: funnelState.answers._phone,
-            note: funnelVisitorNote
-          });
-        }
-        funnelFinish();
-      }, funnelFinish);
-      setTimeout(funnelFinish, 1500);
     });
   }
   var contactMsgForm = document.getElementById('contactMsgForm');

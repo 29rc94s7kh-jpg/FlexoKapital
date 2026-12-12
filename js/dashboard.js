@@ -700,8 +700,8 @@
       (last ? '<span class="nm-last">' + escapeHtml(last) + '</span>' : '');
   }
 
-  var ANSWER_FIELD_ORDER = ['anliegen', 'vertragsart', 'seit', 'ablauf', 'kest', 'ziel', 'art', 'einmalbetrag', 'sparrate', 'groessenordnung', 'zeithorizont', 'erfahrung', 'erfahrung_mit', 'alter', 'bestehend', 'entscheidung', 'timing']; // 'bestehend' only on older leads
-  var ANSWER_LABELS = { kest: 'Ohne KESt?', ziel: 'Ziel', art: 'Art', einmalbetrag: 'Einmalbetrag', sparrate: 'Sparrate', groessenordnung: 'Größenordnung',
+  var ANSWER_FIELD_ORDER = ['anrede', 'alter', 'vorhaben', 'anliegen', 'vertragsart', 'seit', 'ablauf', 'kest', 'ziel', 'art', 'einmalbetrag', 'sparrate', 'groessenordnung', 'zeithorizont', 'erfahrung', 'erfahrung_mit', 'bestehend', 'entscheidung', 'timing']; // 'bestehend' only on older leads
+  var ANSWER_LABELS = { anrede: 'Anrede', vorhaben: 'Vorhaben', kest: 'Ohne KESt?', ziel: 'Ziel', art: 'Art', einmalbetrag: 'Einmalbetrag', sparrate: 'Sparrate', groessenordnung: 'Größenordnung',
     zeithorizont: 'Zeithorizont', erfahrung: 'Erfahrung', erfahrung_mit: 'Erfahrung mit', alter: 'Alter', bestehend: 'Bestehendes', entscheidung: 'Entscheidung', timing: 'Timing',
     anliegen: 'Anliegen', vertragsart: 'Vertragsart', seit: 'Läuft seit', ablauf: 'Läuft aus' };
   // Polizzen-Check (ab 6.12.2026): eigene Quelle neben Fragebogen und Kontaktformular
@@ -790,6 +790,8 @@
     }
     if(!answers && lead.answersPending){
       answers = '<div class="ld-kv"><dt>Fragen</dt><dd>Nach den Kontaktdaten (noch) nicht beantwortet</dd></div>';
+    } else if(answers && lead.answersPending && lead.funnelVersion === 'v5'){
+      answers += '<div class="ld-kv"><dt>Fragen</dt><dd>Nicht fertig beantwortet</dd></div>';
     }
     var savedRecently = noteSavedAt[docId] && Date.now() - noteSavedAt[docId] < 2500;
     var side = '<aside class="ld-side">' +
@@ -1708,7 +1710,16 @@
     var byParent = {};
     var leads = docs.filter(function(doc){
       var x = doc.data();
-      if(x.source === 'funnel_antworten'){ if(x.parentLead) byParent[x.parentLead] = x; return false; }
+      // Ab 12.12.2026 (Fragebogen v5) kommt nach jeder Antwort ein neues Dokument mit dem Stand bis dahin:
+      // alle zusammenführen, pro Feld gewinnt die neueste Antwort (Liste ist neueste zuerst sortiert).
+      if(x.source === 'funnel_antworten'){
+        if(x.parentLead){
+          var prev = byParent[x.parentLead];
+          byParent[x.parentLead] = prev ? { answers: Object.assign({}, x.answers || {}, prev.answers || {}), final: prev.final || x.final, v5: prev.v5 || ('final' in x) }
+                                        : { answers: x.answers || {}, final: !!x.final, v5: ('final' in x) };
+        }
+        return false;
+      }
       return true;
     });
     return leads.map(function(doc){
@@ -1717,7 +1728,7 @@
       return { id: doc.id, ref: doc.ref, exists: doc.exists, data: function(){
         var x = doc.data();
         x.answers = Object.assign({}, x.answers || {}, extra.answers);
-        x.answersPending = false;
+        x.answersPending = extra.v5 ? !extra.final : false;
         return x;
       } };
     });
@@ -1777,6 +1788,20 @@
     FUNNEL_STEPS_V4.push({key:'f4_nummer_start', label:'Nummer angefangen', sub:'mind. 3 Ziffern (neu)', optional:true, share:true});
     FUNNEL_STEPS_V4.push({key:'f4_nummer_15plus', label:'Nummer angefangen + 15+ Jahre', sub:'Meta: Contact (neu)', optional:true, share:true});
   });
+  // Fragebogen v5 (ab 12.12.2026): Kontaktdaten zuerst, Anfrage wird nach Seite 2 gespeichert ("abgeschickt"),
+  // danach Alter, Vorhaben, Erfahrung. Besuche erkennbar am Marker "f5_version".
+  var FUNNEL_STEPS_V5 = [
+    {key:'seite', label:'Seite geöffnet'},
+    {key:'fragebogen_gesehen', label:'Fragebogen gesehen'},
+    {key:'gestartet', label:'Angefangen', sub:'Anrede oder Name eingegeben'},
+    {key:'f5_kontakt', label:'Name fertig', sub:'Seite 2 (E-Mail + Telefon) erreicht'},
+    {key:'f5_nummer_start', label:'Nummer angefangen', sub:'mind. 3 Ziffern', optional:true, share:true},
+    {key:'abgeschickt', label:'Anfrage gespeichert (Lead)', final:true},
+    {key:'f5_alter', label:'danach Alter beantwortet', optional:true, share:true},
+    {key:'f5_vorhaben', label:'danach Vorhaben beantwortet', optional:true, share:true},
+    {key:'f5_fertig', label:'alle Fragen beantwortet', optional:true, share:true}
+  ];
+  var V5_FLOOR = new Date('2026-12-11T23:00:00Z');
   // Fragebogen bis 15.11.2026 (Ereignisse nach Schrittnummer)
   var FUNNEL_STEPS_V1 = [
     {key:'seite', label:'Seite geöffnet'},
@@ -1823,6 +1848,7 @@
   function funnelSinceFor(days){
     var d = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
     if(funnelVersion.value === 'v4' && d < V4_FLOOR) d = V4_FLOOR;
+    if(funnelVersion.value === 'v5' && d < V5_FLOOR) d = V5_FLOOR;
     if(funnelVersion.value === 'pc' && d < PC_FLOOR) d = PC_FLOOR;
     return d;
   }
@@ -1864,7 +1890,7 @@
     var v = funnelVersion.value;
     var t = tsToDate(d.t);
     if(!t) return false;
-    if(v === 'v4' || v === 'pc') return true; // Zuordnung über die Marker "f4_version" bzw. "pc_seite", siehe renderFunnel()
+    if(v === 'v4' || v === 'v5' || v === 'pc') return true; // Zuordnung über die Marker "f4_version" bzw. "pc_seite", siehe renderFunnel()
     if(v === 'v3') return !!funnelV3Start && t >= funnelV3Start;
     if(v === 'v2') return !!funnelV2Start && t >= funnelV2Start && (!funnelV3Start || t < funnelV3Start);
     return !funnelV2Start || t < funnelV2Start;
@@ -1926,15 +1952,17 @@
     if(funnelVersion.value === 'ab'){ renderFunnelAB(filter); return; }
     // Besuche aus Variante B (Kontaktdaten zuerst) gehören nicht in den normalen Trichter.
     // Besuche mit Ergebnis-Kontaktschritt (Marker f4_version) zählen nur in v4, nicht in v3.
-    var bVisits = {}, f4Visits = {}, f4Start = null, pcVisits = {};
+    var bVisits = {}, f4Visits = {}, f4Start = null, pcVisits = {}, f5Visits = {}, f5Start = null;
     var isPc = funnelIsPc(filter);
     funnelDocs.forEach(function(d){
       if(d.e === 'ab_B') bVisits[d.v] = 1;
       if(d.e === 'pc_seite' || d.e === 'pc_gesehen') pcVisits[d.v] = 1;
+      if(d.e === 'f5_version'){ f5Visits[d.v] = 1; var f5t = tsToDate(d.t); if(f5t && (!f5Start || f5t < f5Start)) f5Start = f5t; }
       if(d.e === 'f4_version'){ f4Visits[d.v] = 1; var ft = tsToDate(d.t); if(ft && (!f4Start || ft < f4Start)) f4Start = ft; }
     });
     var isV4 = !isPc && funnelVersion.value === 'v4';
-    FUNNEL_STEPS = isPc ? FUNNEL_STEPS_PC : funnelVersion.value === 'v1' ? FUNNEL_STEPS_V1 : (isV4 ? FUNNEL_STEPS_V4 : (funnelVersion.value === 'v3' ? FUNNEL_STEPS_V3 : FUNNEL_STEPS_V2));
+    var isV5 = !isPc && funnelVersion.value === 'v5';
+    FUNNEL_STEPS = isPc ? FUNNEL_STEPS_PC : isV5 ? FUNNEL_STEPS_V5 : funnelVersion.value === 'v1' ? FUNNEL_STEPS_V1 : (isV4 ? FUNNEL_STEPS_V4 : (funnelVersion.value === 'v3' ? FUNNEL_STEPS_V3 : FUNNEL_STEPS_V2));
     var visitsByStep = {};
     var inVersion = 0;
     FUNNEL_STEPS.forEach(function(st){ visitsByStep[st.key] = {}; });
@@ -1944,6 +1972,7 @@
       else {
         if(funnelVersion.value === 'v3' && (bVisits[d.v] || f4Visits[d.v])) return;
         if(isV4 && !f4Visits[d.v]) return;
+        if(isV5 && !f5Visits[d.v]) return;
       }
       inVersion++;
       if(visitsByStep[d.e]) visitsByStep[d.e][d.v] = 1;
@@ -1971,11 +2000,17 @@
       if(!st.optional) prevCount = c;
     });
     funnelRows.innerHTML = html;
-    var seen = counts[1], done = counts[counts.length - 1];
+    var seen = counts[1], done = counts[FUNNEL_STEPS.map(function(st){ return !!st.final; }).lastIndexOf(true)];
     if(isPc){
       funnelFoot.textContent = inVersion
         ? ('Polizzen-Check-Fragebogen' + (funnelVersion.value === 'pc' ? '' : ' (automatisch, weil eine Polizzen-Check-Anzeige gewählt ist)') + '. Abschlussquote ab „Fragebogen gesehen“: ' + (seen ? Math.round(done / seen * 1000) / 10 : 0) + ' %. Graue Zeile: Anteil am Kontaktschritt. „Seite geöffnet“ enthält auch Metas Prüfbesuche direkt nach dem Anlegen einer Anzeige.')
         : 'Noch keine Polizzen-Check-Daten im gewählten Zeitraum.';
+      return;
+    }
+    if(isV5){
+      funnelFoot.textContent = inVersion
+        ? ('Fragebogen neu (Kontaktdaten zuerst). Abschlussquote ab „Fragebogen gesehen“: ' + (seen ? Math.round(done / seen * 1000) / 10 : 0) + ' %. Graue Zeilen: Anteil an der Zeile darüber.' + (f5Start ? ' (Umstellung: ' + formatDay(f5Start) + ')' : ''))
+        : 'Noch keine Daten seit der Umstellung auf den neuen Fragebogen.';
       return;
     }
     var sw = isV4 ? f4Start : (funnelVersion.value === 'v3' ? funnelV3Start : funnelV2Start);

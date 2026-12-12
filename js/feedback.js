@@ -57,6 +57,8 @@
     var done = false, timer = null;
     try { done = localStorage.getItem(KEY) === '1'; } catch(e) {}
     if(done) return;
+    // Ab 12.12.2026 (Fragebogen v5, Raphael: minimalistisch, wenig Text) nicht mehr gezeigt
+    if(document.querySelector('.funnel-v5')) return;
     function cookieOpen(){ var c = document.getElementById('cookie-banner'); return !!(c && !c.hidden && c.classList.contains('is-modal')); }
     function onFirstQuestion(){ var s = document.querySelector('#funnelStage .funnel-step.active'); return !!(s && s.getAttribute('data-step') === '1'); }
     function ready(){ return document.body.classList.contains('funnel-active') && !cookieOpen() && onFirstQuestion(); }
@@ -86,6 +88,9 @@
   function messageFor(input){
     var v = input.validity;
     if(v.customError) return input.validationMessage;
+    // Ab 12.12.2026 (Fragebogen v5, Sie-Form): eigene Texte direkt am Feld (data-msg-missing / data-msg-invalid)
+    if(v.valueMissing && input.dataset.msgMissing) return input.dataset.msgMissing;
+    if(v.typeMismatch && input.dataset.msgInvalid) return input.dataset.msgInvalid;
     if(v.valueMissing){
       if(input.type === 'email') return 'Bitte gib deine E-Mail-Adresse ein.';
       if(input.type === 'tel') return 'Bitte gib deine Telefonnummer ein.';
@@ -128,7 +133,7 @@
     f.classList.toggle('is-valid', ok && input.value.trim() !== '' && (input.type === 'email' || input.type === 'tel'));
   }
   // Ab 7.12.2026 auch der Kontaktschritt im Erstgespräch (funnelContactForm), gleich wie der Polizzen-Check
-  ['contactMsgForm', 'pcContactForm', 'funnelContactForm'].forEach(function(id){
+  ['contactMsgForm', 'pcContactForm', 'funnelNameForm', 'funnelContactForm'].forEach(function(id){
     var form = document.getElementById(id);
     if(!form) return;
     form.addEventListener('invalid', function(e){
@@ -145,7 +150,7 @@
     function checkMail(){
       if(!mail) return;
       var v = mail.value.trim();
-      mail.setCustomValidity(v && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? 'Bitte gib eine gültige E-Mail-Adresse ein.' : '');
+      mail.setCustomValidity(v && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? (mail.dataset.msgInvalid || 'Bitte gib eine gültige E-Mail-Adresse ein.') : '');
     }
     if(mail){ mail.addEventListener('input', checkMail); mail.addEventListener('change', checkMail); }
     form.addEventListener('submit', checkMail, true);
