@@ -44,6 +44,9 @@
   // genau eine Anzeigengruppe, und der Anzeigenname verrät, zu welcher sie gehört.
   // Neue Anzeigengruppe = neue Zeile ganz oben. Anzeigennamen eindeutig halten ("Name - Ad Datum").
   var ADSET_RULES = [
+    // Kampagne 05 (ab 12.12.2026, Finanz-Kategorie, Ziel Lead): Kapitalanlage (Whiteboard, B-neu, E) + Polizzen-Check
+    {name: '05 - Polizzen-Check 12.12.2026', test: /^Polizzen-Check - Ad 12\.12\.2026$/},
+    {name: '05 - Kapitalanlage 12.12.2026', test: /^(Whiteboard|B-neu|E) - Ad 12\.12\.2026$/},
     // Kampagne 04 (ab 7.12.2026): fairer Test, eine Anzeigengruppe pro Anzeige mit festem Budget
     {name: '04 - Polizzen-Check', test: /^Polizzen-Check - Ad \d/}, // ab 8.12.2026 statt H (H fliegt raus)
     {name: '04 - Whiteboard 07.12.2026', test: /^Whiteboard - Ad 07\.12\.2026$/},
@@ -80,7 +83,8 @@
   // Kampagne = Nummer vorne am Namen der Anzeigengruppe aus ADSET_RULES. Neue Kampagne = neue Zeile ganz oben.
   // Der Connector für Claude (worker/mcp.js) zählt weiter nach Anzeigengruppen – daran hängen die geplanten Berichte.
   var CAMPAIGNS = [
-    {nr: '04', name: 'Fairer Test', zeit: 'ab 8.12.'},
+    {nr: '05', name: 'Leads', zeit: 'ab 12.12.'},
+    {nr: '04', name: 'Fairer Test', zeit: '8.–12.12.'},
     {nr: '03', name: 'Zwischending', zeit: '5.–8.12.'},
     {nr: '02', name: 'Kontaktschritt', zeit: '28.11.–5.12.'},
     {nr: '01', name: 'Leads', zeit: '26.10.–28.11.'}
@@ -104,7 +108,21 @@
       ads.sort(function(a, b){ return adShortName(a).localeCompare(adShortName(b), 'de') || a.localeCompare(b); });
       html += '<optgroup label="' + escapeHtml('Kampagne ' + c.nr + ' · ' + c.name + ' (' + c.zeit + ')') + '">';
       html += optHtml('camp:' + c.nr, 'Ganze Kampagne ' + c.nr);
-      ads.forEach(function(a){ var k = adShortName(a); html += optHtml('ad:' + a, k + (shorts[k] > 1 ? ' (' + adDay(a) + ')' : '')); });
+      // Ab Kampagne 05 (12.12.2026) mehrere Anzeigen pro Anzeigengruppe: dann je Gruppe eine eigene Auswahl,
+      // die Anzeigen der Gruppe eingerückt darunter. Sonst (01–04) wie bisher nur die Anzeigen.
+      var byAdset = {}, adsetOrder = [];
+      ads.forEach(function(a){ var as = adsetOfAd(a); if(!byAdset[as]){ byAdset[as] = []; adsetOrder.push(as); } byAdset[as].push(a); });
+      var grouped = adsetOrder.length > 1 && adsetOrder.some(function(as){ return byAdset[as].length > 1; });
+      var adOpt = function(a, indent){ var k = adShortName(a); return optHtml('ad:' + a, (indent ? '\u00a0\u00a0\u00a0' : '') + k + (shorts[k] > 1 ? ' (' + adDay(a) + ')' : '')); };
+      if(grouped){
+        adsetOrder.sort(function(a, b){ return a.localeCompare(b, 'de'); }).forEach(function(as){
+          var label = as.replace(/^\d+ - /, '').replace(/ \d{2}\.\d{2}\.\d{4}$/, '');
+          html += optHtml('as:' + as, 'Gruppe ' + label + (byAdset[as].length > 1 ? ' (alle ' + byAdset[as].length + ' Anzeigen)' : ''));
+          byAdset[as].forEach(function(a){ html += adOpt(a, true); });
+        });
+      } else {
+        ads.forEach(function(a){ html += adOpt(a, false); });
+      }
       html += '</optgroup>';
     });
     return html;
