@@ -605,9 +605,11 @@
           logVisitEvent('abgeschickt');
           notifyNewLead('funnel');
           trackMeta('Lead', {content_category: 'erstgespraech_funnel'});
-          // EmailJS-Vorlage: name = „Herr Muster“ (für die Sie-Anrede), dazu einzeln anrede/vorname/nachname
+          // EmailJS-Vorlage (template_31eunzx, angepasst 12.12.2026): {{gruss}} ersetzt dort „Sehr geehrte(r) {{name}}“,
+          // z. B. „Sehr geehrter Herr Muster“; ohne gruss (Polizzen-Check) bleibt die alte Anrede.
           sendConfirmationEmail(EMAILJS_TEMPLATE_FUNNEL, {
-            name: a._anrede + ' ' + a._nachname,
+            gruss: (a._anrede === 'Frau' ? 'Sehr geehrte Frau ' : 'Sehr geehrter Herr ') + a._nachname,
+            name: (a._vorname + ' ' + a._nachname).trim(),
             anrede: a._anrede, vorname: a._vorname, nachname: a._nachname,
             email: a._email, phone: a._phone, note: ''
           });
