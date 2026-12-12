@@ -6,7 +6,7 @@
 // Push an Raphael, Meta-Ereignisse (nur mit Cookie-Zustimmung), Bestätigungsmail.
 // Lead: source "polizzen_check", funnelVersion "pc2", answersPending bis zur letzten Frage. Die Antworten ab Seite 3
 // kommen als eigene Dokumente (source "funnel_antworten", parentLead = Lead-ID), Dashboard/Connector hängen sie an.
-// Trichter-Ereignisse (funnel_events, Präfix "pc_", Besuche erkennbar am Marker "pc2_version"): pc_seite, pc_gesehen,
+// Trichter-Ereignisse (funnel_events, Präfix "pc_", Besuche erkennbar am Marker "pc_v2"; bis 12.12. abends hieß er "pc2_version" – der kam nie an, vermutlich weil die Speicher-Regeln nur Ereignisse mit "pc_" am Anfang annehmen): pc_seite, pc_gesehen,
 // pc_gestartet (Anrede/Name angefangen), pc_kontakt (Seite 2 erreicht), pc_nummer_start, pc_abgeschickt (gespeichert),
 // pc_alter, pc_anliegen, pc_fertig.
 // Meta: ViewContent (angefangen), InitiateCheckout (Seite 2), Lead (gespeichert). CompleteRegistration (Kampagne 04) entfällt.
@@ -153,7 +153,7 @@
   // Fragebogen tatsächlich gesehen (mind. 40 % im Bild)
   if('IntersectionObserver' in window){
     var seen = new IntersectionObserver(function(entries){
-      entries.forEach(function(en){ if(en.isIntersecting && !page.hidden){ api.logVisitEvent('pc_gesehen'); api.logVisitEvent('pc2_version'); seen.disconnect(); } });
+      entries.forEach(function(en){ if(en.isIntersecting && !page.hidden){ api.logVisitEvent('pc_gesehen'); api.logVisitEvent('pc_v2'); seen.disconnect(); } });
     }, {threshold:0.4});
     seen.observe(stage);
   }

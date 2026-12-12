@@ -1846,7 +1846,7 @@
     {key:'pc_nummer_start', label:'Nummer angefangen', sub:'mind. 3 Ziffern', optional:true, share:true},
     {key:'pc_abgeschickt', label:'Abgeschickt', final:true}
   ];
-  // Polizzen-Check neu (ab 12.12.2026): Kontaktdaten zuerst, wie Fragebogen v5. Marker "pc2_version".
+  // Polizzen-Check neu (ab 12.12.2026): Kontaktdaten zuerst, wie Fragebogen v5. Marker "pc_v2".
   var FUNNEL_STEPS_PC2 = [
     {key:'pc_seite', label:'Seite geöffnet', sub:'#polizzen-check'},
     {key:'pc_gesehen', label:'Fragebogen gesehen'},
@@ -1987,7 +1987,7 @@
     funnelDocs.forEach(function(d){
       if(d.e === 'ab_B') bVisits[d.v] = 1;
       if(d.e === 'pc_seite' || d.e === 'pc_gesehen') pcVisits[d.v] = 1;
-      if(d.e === 'pc2_version') pc2Visits[d.v] = 1;
+      if(d.e === 'pc_v2') pc2Visits[d.v] = 1;
       if(d.e === 'f5_version'){ f5Visits[d.v] = 1; var f5t = tsToDate(d.t); if(f5t && (!f5Start || f5t < f5Start)) f5Start = f5t; }
       if(d.e === 'f4_version'){ f4Visits[d.v] = 1; var ft = tsToDate(d.t); if(ft && (!f4Start || ft < f4Start)) f4Start = ft; }
     });
